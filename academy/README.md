@@ -52,6 +52,10 @@ Q: Your question?                Narration text.
 - `tools/narrate.py`: interim narrated videos (opener + instructor photo + synthetic voice "Liam" + WebVTT captions) into `media/`.
 - SCORM uploads: in the Console, add a lesson of type SCORM and upload the .zip (Articulate, eXeLearning, iSpring, etc.). The browser unpacks it into storage; `scorm-sw.js` serves it from this site so it can talk to the SCORM 1.2/2004 API.
 
+## Releasing changes
+
+Scripts and styles are loaded with a version tag (`?v=20261210a`) so browsers and the GitHub Pages cache pick up new code right away. When you change any file in `assets/`, change that tag everywhere (find and replace) in the same commit.
+
 ## Styles and scripts
 
 No third-party CDNs: Tailwind is compiled to `assets/css/tailwind.css`, fonts are in `assets/fonts/`, and

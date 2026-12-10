@@ -1,6 +1,6 @@
 // Griffin Academy: shared client, auth guard and UI helpers
 import { createClient } from '../vendor/supabase.js';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261210a';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 export const TERMS_VERSION = '2026-12-10';

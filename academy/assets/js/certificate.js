@@ -1,5 +1,5 @@
 // Griffin Academy: printable certificate of completion
-import { esc } from './app.js';
+import { esc } from './app.js?v=20261210a';
 
 function fontFaces() {
   const u = (f) => new URL(`./assets/fonts/${f}.woff2`, window.location.href).href;

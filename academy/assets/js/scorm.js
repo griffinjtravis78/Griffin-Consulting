@@ -1,6 +1,6 @@
 // Griffin Academy: SCORM 1.2 / 2004 upload (admin) and runtime (learner)
-import { supabase } from './app.js';
-import { SUPABASE_URL } from './config.js';
+import { supabase } from './app.js?v=20261210a';
+import { SUPABASE_URL } from './config.js?v=20261210a';
 
 export const STORAGE_BASE = `${SUPABASE_URL}/storage/v1/object/public/lms-content/`;
 export const isScormRef = (u) => typeof u === 'string' && u.startsWith('scorm:');

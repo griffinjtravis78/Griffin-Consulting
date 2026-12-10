@@ -1,9 +1,9 @@
 // Griffin Academy: administration (tenant admins and the super admin)
-import { supabase, checkAuth, signOut, esc, safeUrl, toast } from './app.js';
-import { SUPABASE_URL } from './config.js';
-import { uploadScormZip } from './scorm.js';
-import { renderFinancials } from './financials.js';
-import { parseQuiz, parseScenario } from './game.js';
+import { supabase, checkAuth, signOut, esc, safeUrl, toast } from './app.js?v=20261210a';
+import { SUPABASE_URL } from './config.js?v=20261210a';
+import { uploadScormZip } from './scorm.js?v=20261210a';
+import { renderFinancials } from './financials.js?v=20261210a';
+import { parseQuiz, parseScenario } from './game.js?v=20261210a';
 
 let me = null;
 let isSuper = false;
