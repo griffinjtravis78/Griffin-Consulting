@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="./assets/img/favicon.png">
+<link rel="apple-touch-icon" href="./assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="./assets/css/tailwind.css">
+<link rel="stylesheet" href="./assets/css/academy.css">
+<script src="./assets/js/consent.js" defer></script>
+<title>Set a new password · Griffin Academy</title>
+<script type="module" src="./assets/js/reset.js"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+<main id="main" class="flex-grow flex items-center justify-center px-4 py-12">
+  <form id="reset-form" class="ga-card p-6 space-y-4 w-full max-w-md">
+    <h1 class="text-xl font-bold ga-gold-text">Set a new password</h1>
+    <div><label class="ga-label" for="new-pass">New password (at least 10 characters)</label>
+      <input id="new-pass" class="ga-input" type="password" minlength="10" autocomplete="new-password" required></div>
+    <div><label class="ga-label" for="new-pass2">Confirm password</label>
+      <input id="new-pass2" class="ga-input" type="password" minlength="10" autocomplete="new-password" required></div>
+    <button type="submit" class="ga-btn ga-btn-gold w-full">Save password</button>
+  </form>
+</main>
+<footer class="border-t border-[#2E2A22] px-6 py-5 text-center text-xs text-[#B9AE90] space-y-2">
+  <p>&copy; 2026 Griffin Property and Holdings LLC, doing business as Griffin Consulting. All Rights Reserved.</p>
+  <nav aria-label="Policies" class="flex justify-center gap-4 flex-wrap">
+    <a class="underline underline-offset-2" href="./legal.html#terms">Terms of Service</a>
+    <a class="underline underline-offset-2" href="./legal.html#privacy">Privacy Policy</a>
+    <a class="underline underline-offset-2" href="./legal.html#cookies">Cookie Notice</a>
+    <a class="underline underline-offset-2" href="./legal.html#copyright">Copyright</a>
+    <a class="underline underline-offset-2" href="./legal.html#accessibility">Accessibility</a>
+    <a class="underline underline-offset-2" href="./legal.html#payments">Payments &amp; Refunds</a>
+    <a class="underline underline-offset-2" href="./legal.html#disclaimers">Disclaimers</a>
+    <a class="underline underline-offset-2" href="../index.html">griffinconsult.solutions</a>
+  </nav>
+</footer>
+</body>
+</html>

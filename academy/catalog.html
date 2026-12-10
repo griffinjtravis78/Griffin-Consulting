@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="./assets/img/favicon.png">
+<link rel="apple-touch-icon" href="./assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="./assets/css/tailwind.css">
+<link rel="stylesheet" href="./assets/css/academy.css">
+<script src="./assets/js/consent.js" defer></script>
+<title>Course Catalog · Griffin Academy by Griffin Consulting</title>
+<meta name="description" content="Leadership and workforce courses from Griffin Consulting: communication, feedback, coaching and leading through change.">
+<script type="module" src="./assets/js/catalog.js"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+<a href="#main" class="sr-only focus:not-sr-only">Skip to content</a>
+<header class="border-b border-[#2E2A22]">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <a href="./index.html" class="flex items-center gap-3" aria-label="Griffin Academy home">
+  <img src="./assets/img/emblem.jpg" alt="" class="w-11 h-12 object-contain">
+  <span class="leading-none">
+    <span class="block font-extrabold tracking-wider text-lg ga-gold-text">GRIFFIN ACADEMY</span>
+    <span class="block text-[10px] tracking-[.25em] text-[#F3E5AB] mt-1">BY GRIFFIN CONSULTING</span>
+  </span>
+</a>
+    <nav class="flex gap-2"><a href="./index.html" class="ga-btn ga-btn-ghost">Sign in</a><a href="#join" class="ga-btn ga-btn-gold">Create account</a></nav>
+  </div>
+</header>
+<main id="main" class="flex-grow max-w-7xl w-full mx-auto px-4 py-10 space-y-12">
+  <section class="text-center max-w-3xl mx-auto space-y-4">
+    <h1 class="text-4xl md:text-5xl font-extrabold tracking-wide ga-gold-text">Turn Strategy into Capability.</h1>
+    <p class="text-[#E8E1CB] leading-relaxed">Practical, self-paced courses for supervisors and team leads, built by Griffin Consulting from years of training and coaching leaders in government and business.</p>
+    <p class="text-xs text-[#B9AE90]">Training a whole team? <a class="underline text-[#E6C97A]" href="../contact.html">Ask about organization pricing</a>.</p>
+  </section>
+  <p class="ga-notice max-w-3xl mx-auto text-center">Courses are general education, not legal or HR advice, and no specific career outcome is guaranteed. <a href="./legal.html#disclaimers">Read the disclaimers</a>.</p>
+  <section aria-labelledby="catalog-h"><h2 id="catalog-h" class="sr-only">Courses</h2><div id="catalog" class="space-y-10"><p class="text-sm text-[#B9AE90]">Loading courses…</p></div></section>
+  <section id="join" class="ga-card p-6 md:p-8 max-w-xl mx-auto space-y-4" aria-labelledby="join-h">
+    <h2 id="join-h" class="text-xl font-bold text-[#F3E5AB]">Create your learner account</h2>
+    <p class="text-xs text-[#B9AE90]">After you confirm your email, sign in and enter an access code or buy a course.</p>
+    <form id="signup-form" class="space-y-3">
+      <div class="grid grid-cols-2 gap-3"><div><label class="ga-label" for="s-first">First name</label><input id="s-first" required class="ga-input" autocomplete="given-name"></div>
+        <div><label class="ga-label" for="s-last">Last name</label><input id="s-last" required class="ga-input" autocomplete="family-name"></div></div>
+      <div><label class="ga-label" for="s-email">Email</label><input id="s-email" type="email" required class="ga-input" autocomplete="email"></div>
+      <div><label class="ga-label" for="s-pass">Password (at least 10 characters)</label><input id="s-pass" type="password" minlength="10" required class="ga-input" autocomplete="new-password"></div>
+      <label class="flex gap-3 items-start text-xs text-[#E8E1CB] leading-relaxed"><input id="s-terms" type="checkbox" required class="mt-0.5 w-4 h-4 accent-[#D4AF37] flex-shrink-0">
+        <span>I am at least 18 years old, and I agree to the <a class="underline text-[#E6C97A]" href="./legal.html#terms" target="_blank" rel="noopener">Terms of Service</a> and acknowledge the <a class="underline text-[#E6C97A]" href="./legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>, <a class="underline text-[#E6C97A]" href="./legal.html#cookies" target="_blank" rel="noopener">Cookie Notice</a> and <a class="underline text-[#E6C97A]" href="./legal.html#disclaimers" target="_blank" rel="noopener">Disclaimers</a>.</span></label>
+      <button type="submit" class="ga-btn ga-btn-gold w-full">Create account</button>
+    </form>
+  </section>
+</main>
+<footer class="border-t border-[#2E2A22] px-6 py-5 text-center text-xs text-[#B9AE90] space-y-2">
+  <p>&copy; 2026 Griffin Property and Holdings LLC, doing business as Griffin Consulting. All Rights Reserved.</p>
+  <nav aria-label="Policies" class="flex justify-center gap-4 flex-wrap">
+    <a class="underline underline-offset-2" href="./legal.html#terms">Terms of Service</a>
+    <a class="underline underline-offset-2" href="./legal.html#privacy">Privacy Policy</a>
+    <a class="underline underline-offset-2" href="./legal.html#cookies">Cookie Notice</a>
+    <a class="underline underline-offset-2" href="./legal.html#copyright">Copyright</a>
+    <a class="underline underline-offset-2" href="./legal.html#accessibility">Accessibility</a>
+    <a class="underline underline-offset-2" href="./legal.html#payments">Payments &amp; Refunds</a>
+    <a class="underline underline-offset-2" href="./legal.html#disclaimers">Disclaimers</a>
+    <a class="underline underline-offset-2" href="../index.html">griffinconsult.solutions</a>
+  </nav>
+</footer>
+</body>
+</html>
