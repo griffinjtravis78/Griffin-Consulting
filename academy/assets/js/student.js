@@ -1,8 +1,8 @@
 // Griffin Academy: student portal
-import { supabase, checkAuth, signOut, esc, safeUrl, toast, renderLessonBody } from './app.js';
-import { openCertificate } from './certificate.js';
-import { isScormRef, ensureScormServer, scormLaunchUrl, installScormApi } from './scorm.js';
-import { celebrate, loadGame, dashboardHtml, leaderboardHtml, quizHtml, mountQuiz, scenarioHtml, mountScenario } from './game.js';
+import { supabase, checkAuth, signOut, esc, safeUrl, toast, renderLessonBody } from './app.js?v=20261210a';
+import { openCertificate } from './certificate.js?v=20261210a';
+import { isScormRef, ensureScormServer, scormLaunchUrl, installScormApi } from './scorm.js?v=20261210a';
+import { celebrate, loadGame, dashboardHtml, leaderboardHtml, quizHtml, mountQuiz, scenarioHtml, mountScenario } from './game.js?v=20261210a';
 let stopScorm = null;
 
 let me = null;
