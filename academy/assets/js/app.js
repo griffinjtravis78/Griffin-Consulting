@@ -47,7 +47,7 @@ export async function checkAuth(requiredRole = 'student') {
   if (!session) { window.location.href = './index.html'; return null; }
 
   const { data: profile, error } = await supabase
-    .from('profiles').select('*, tenants(*)').eq('id', session.user.id).single();
+    .from('profiles').select('*, tenants!profiles_tenant_id_fkey(*)').eq('id', session.user.id).single();
 
   if (error || !profile) {
     await supabase.auth.signOut();

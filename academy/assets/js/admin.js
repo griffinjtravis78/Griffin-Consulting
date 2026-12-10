@@ -385,7 +385,7 @@ async function loadLearnerRows(q = '') {
 
 // ------------------------------------------------------------ admins
 async function renderAdmins() {
-  let q = supabase.from('profiles').select('*, tenants(name)').in('role', ['admin', 'super_admin']).order('email');
+  let q = supabase.from('profiles').select('*, tenants!profiles_tenant_id_fkey(name)').in('role', ['admin', 'super_admin']).order('email');
   if (!isSuper) q = q.eq('tenant_id', me.tenant_id);
   const { data: admins } = await q;
   $('panel-admins').innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-[380px_minmax(0,1fr)] gap-6">
