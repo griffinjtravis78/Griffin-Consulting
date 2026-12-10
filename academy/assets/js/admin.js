@@ -51,7 +51,7 @@ const tenantOptions = (sel, includeGlobal = false) =>
   tenants.map((t) => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
 
 async function refreshAll() {
-  let cq = supabase.from('courses').select('*, tenants(name), lessons(*)').order('course_number');
+  let cq = supabase.from('courses').select('*, tenants!courses_tenant_id_fkey(name), lessons(*)').order('course_number');
   if (!isSuper) cq = cq.eq('tenant_id', me.tenant_id);
   const [{ data: cs }, { data: comp }, { count: learners }] = await Promise.all([
     cq,
