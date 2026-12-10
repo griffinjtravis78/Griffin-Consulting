@@ -77,3 +77,28 @@ body { background: radial-gradient(ellipse at 50% 0%, #1B1B1B 0%, #0E0E0E 60%) f
 .ga-consent a { color: #E6C97A; text-decoration: underline; }
 .ga-notice { border: 1px solid #3A3426; background: #121212; border-radius: 10px; padding: .6rem .85rem; font-size: .8rem; color: #CFC4A6; }
 .ga-notice a { color: #E6C97A; text-decoration: underline; }
+
+/* interactive lessons and game layer */
+.ga-option { display: flex; gap: .65rem; align-items: center; min-height: 44px; padding: .55rem .8rem; border: 1px solid #3A3426; border-radius: 8px; cursor: pointer; color: #E8E1CB; }
+.ga-option:hover { border-color: #C5A059; }
+.ga-option:has(input:checked) { border-color: #D4AF37; background: #2A2419; }
+.ga-option:has(input:focus-visible) { outline: 2px solid #D4AF37; outline-offset: 2px; }
+.ga-feedback { border-radius: 8px; padding: .6rem .8rem; }
+.ga-fb-good { background: rgba(74,160,110,.14); color: #BFE9CF; border: 1px solid #2E6B49; }
+.ga-fb-bad { background: rgba(212,150,55,.12); color: #F5D9A8; border: 1px solid #7A5A22; }
+.ga-choice { text-align: left; min-height: 48px; padding: .75rem 1rem; border-radius: 10px; border: 1px solid #4A4130; background: #121212; color: #F3E5AB; font-weight: 600; font-size: .9rem; }
+.ga-choice:hover { border-color: #D4AF37; background: #1E1B15; }
+.ga-choice:focus-visible { outline: 2px solid #D4AF37; outline-offset: 2px; }
+.ga-scene:focus { outline: none; }
+.ga-bubble { background: #1B1812; border: 1px solid #3A3426; border-radius: 12px; padding: .7rem .9rem; max-width: 62ch; }
+.ga-bubble p { margin: .15rem 0 0; color: #F3E5AB; line-height: 1.6; }
+.ga-speaker { font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #E6C97A; }
+.ga-xp-pop { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 80; text-align: center; pointer-events: none;
+  background: #0E0E0E; border: 2px solid #D4AF37; border-radius: 16px; padding: .9rem 1.6rem; box-shadow: 0 0 40px rgba(212,175,55,.35); }
+.ga-xp-num { display: block; font-size: 2rem; font-weight: 800; color: #F3E5AB; }
+.ga-xp-label { display: block; font-size: .8rem; color: #E6C97A; letter-spacing: .08em; }
+@media (prefers-reduced-motion: no-preference) {
+  .ga-xp-pop { animation: ga-pop 2.6s ease forwards; }
+  @keyframes ga-pop { 0% { opacity: 0; transform: translate(-50%, 12px) scale(.9); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+    20% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -16px); } }
+}

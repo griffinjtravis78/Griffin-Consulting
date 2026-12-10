@@ -171,7 +171,7 @@ def main():
     roar = load_sfx(sfx / "roar.mp3", n, ROAR_AT) if (sfx / "roar.mp3").exists() else roar_audio(n)
     mix = wings + roar
     mix[int((DUR - 0.4) * SR):] *= np.linspace(1, 0, n - int((DUR - 0.4) * SR))
-    mix = mix / (np.abs(mix).max() + 1e-9) * 0.9
+    mix = mix / (np.abs(mix).max() + 1e-9) * 0.45   # sits just above the narration level
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
         frames(tmp)

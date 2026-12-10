@@ -27,10 +27,29 @@ Every table has row-level security (`supabase/migrations/001_academy_schema.sql`
 - Course completion is recorded only after every lesson is done.
 - New users are created by the `provision-user` Edge Function (service role); admins can't create accounts from the browser.
 
+## Game layer
+
+- **Knowledge checks** (`quiz` lessons) are graded on the server by `grade_quiz()`; answer keys live in `lesson_answer_keys`, which learners can't read. Best scores appear in compliance reports.
+- **Branching scenarios** (`scenario` lessons) are scored by `complete_scenario()`, which replays the learner's path through the scenario graph.
+- **XP, levels, badges, streaks** are awarded by database triggers and functions (`xp_events`, `user_badges`); learners can't write them. Levels: Recruit, Fledgling, Talon, Wingbearer, Sentinel, Vanguard, Griffin.
+- **Leaderboards** are opt-in per organization (Console → Organizations) and show first name and last initial only.
+
+Authoring markup (Console lesson editor, or `# Quiz:` / `# Scenario:` sections in `content/*.md`):
+
+```
+pass: 80                         @start
+Q: Your question?                Narration text.
+- Wrong option                   Maria: "Dialogue."
+* Correct option                 + Choice -> good | 10 | Feedback
+? Why it's right                 @good
+                                 An ending (no choices).
+```
+
 ## Content
 
 - `content/<bundle>/*.md`: course source. `python3 tools/build_courses.py` builds SCORM 1.2 packages (`dist/scorm/*.zip`, usable in any LMS) and seed SQL (`supabase/seed/*.sql`).
-- `tools/narrate.py`: interim narrated videos (instructor photo + synthetic voice + WebVTT captions) into `media/`.
+- `tools/intro.py`: the 5.6-second opener (`media/intro.mp4`): emblem flight, wings, roar, name and motto. Put real sound effects at `media/sfx/wings.mp3` and `media/sfx/roar.mp3` to replace the synthesized ones.
+- `tools/narrate.py`: interim narrated videos (opener + instructor photo + synthetic voice "Liam" + WebVTT captions) into `media/`.
 - SCORM uploads: in the Console, add a lesson of type SCORM and upload the .zip (Articulate, eXeLearning, iSpring, etc.). The browser unpacks it into storage; `scorm-sw.js` serves it from this site so it can talk to the SCORM 1.2/2004 API.
 
 ## Styles and scripts

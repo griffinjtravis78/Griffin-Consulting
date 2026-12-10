@@ -3,6 +3,7 @@ import { supabase, checkAuth, signOut, esc, safeUrl, toast } from './app.js';
 import { SUPABASE_URL } from './config.js';
 import { uploadScormZip } from './scorm.js';
 import { renderFinancials } from './financials.js';
+import { parseQuiz, parseScenario } from './game.js';
 
 let me = null;
 let isSuper = false;
@@ -132,7 +133,7 @@ function courseCard(c) {
     </div>
     <div id="lessons-${c.id}" class="hidden border-t border-[#2E2A22] pt-4 space-y-3">
       <ol class="space-y-2">${c.lessons.map((l) => `<li class="flex flex-wrap justify-between gap-2 bg-[#0E0E0E] border border-[#2E2A22] rounded-lg p-3 text-sm">
-        <span>${esc(l.lesson_number)}. ${esc(l.title)} <span class="ga-pill ga-pill-gold ml-1">${l.lesson_type === 'text' ? 'reading' : esc(l.lesson_type)}</span></span>
+        <span>${esc(l.lesson_number)}. ${esc(l.title)} <span class="ga-pill ga-pill-gold ml-1">${({ text: 'reading', quiz: 'knowledge check', scenario: 'scenario' })[l.lesson_type] || esc(l.lesson_type)}</span></span>
         <span class="flex gap-2"><button type="button" class="ga-btn ga-btn-ghost" data-act="edit-lesson" data-id="${l.id}" data-course="${c.id}">Edit</button>
         <button type="button" class="ga-btn ga-btn-danger" data-act="delete-lesson" data-id="${l.id}">Delete</button></span></li>`).join('') || '<li class="text-xs text-[#B9AE90]">No lessons yet.</li>'}</ol>
       <form class="lesson-form grid gap-3 bg-[#121212] border border-[#2E2A22] rounded-lg p-4" data-course="${c.id}">
@@ -142,9 +143,24 @@ function courseCard(c) {
           <label class="ga-label">No.<input name="lesson_number" type="number" min="1" class="${inputCls} mt-1" value="${c.lessons.length + 1}"></label>
           <label class="ga-label">Title<input name="title" required class="${inputCls} mt-1"></label>
           <label class="ga-label">Type<select name="lesson_type" class="${inputCls} mt-1">
-            <option value="text">Reading</option><option value="video">Video</option><option value="pdf">PDF</option><option value="scorm">SCORM / HTML5</option><option value="html">Web page</option></select></label>
+            <option value="text">Reading</option><option value="video">Video</option><option value="pdf">PDF</option><option value="scorm">SCORM / HTML5</option><option value="html">Web page</option><option value="quiz">Knowledge check (graded)</option><option value="scenario">Branching scenario (game)</option></select></label>
         </div>
-        <label class="ga-label">Lesson text (Reading lessons; optional notes for others). Use ## for headings, - for bullets, &gt; for quotes, **bold**.<textarea name="body" rows="6" class="${inputCls} font-mono text-xs mt-1"></textarea></label>
+        <details class="text-xs text-[#CFC4A6]"><summary class="cursor-pointer text-[#E6C97A]">How to write knowledge checks and scenarios</summary>
+          <div class="mt-2 grid sm:grid-cols-2 gap-3"><pre class="bg-[#0E0E0E] p-3 rounded whitespace-pre-wrap">pass: 80
+Q: Your question?
+- Wrong option
+* Correct option
+- Wrong option
+? Why the answer is right</pre><pre class="bg-[#0E0E0E] p-3 rounded whitespace-pre-wrap">@start
+Narration text.
+Maria: "Dialogue line."
++ Choice text -> good | 10 | Feedback shown
++ Other choice -> poor | 0 | Feedback shown
+@good
+Ending text (no choices = ending).
+@poor
+Another ending.</pre></div><p class="mt-2">Answers are stored privately and graded on the server. Learners never see the answer key.</p></details>
+          <label class="ga-label">Lesson text (Reading lessons, video transcripts, or knowledge-check / scenario script). Use ## for headings, - for bullets, &gt; for quotes, **bold**.<textarea name="body" rows="6" class="${inputCls} font-mono text-xs mt-1"></textarea></label>
         <div class="grid sm:grid-cols-3 gap-2">
           <label class="ga-label">Content URL<input name="content_url" class="${inputCls} mt-1" placeholder="https://…"></label>
           <label class="ga-label">…or upload a file (SCORM 1.2/2004 .zip from Articulate, eXeLearning, etc.)<input name="file" type="file" class="block mt-1 text-xs text-[#CFC4A6]"></label>
@@ -183,6 +199,10 @@ async function courseListClick(e) {
     if (!l || !f) return;
     f.lesson_id.value = l.id; f.lesson_number.value = l.lesson_number; f.title.value = l.title;
     f.lesson_type.value = l.lesson_type; f.body.value = l.body || ''; f.content_url.value = l.content_url || ''; f.ai_generated.checked = !!l.ai_generated;
+    if (l.lesson_type === 'quiz' || l.lesson_type === 'scenario') {
+      const { data: k } = await supabase.from('lesson_answer_keys').select('source').eq('lesson_id', l.id).maybeSingle();
+      f.body.value = k?.source || '';
+    }
     f.title.focus();
   }
 }
@@ -233,12 +253,27 @@ async function addLesson(e) {
   if (capFile) { const url = await upload(capFile, 'captions'); if (!url) return; payload.captions_url = url; }
   if (payload.lesson_type === 'video' && !payload.captions_url && !f.lesson_id.value) return toast('Video lessons need a captions (.vtt) file for Section 508. Add one before saving.', 'error');
   if (payload.lesson_type === 'video' && !payload.body) toast('Tip: paste the script into Lesson text so learners get a transcript.', 'info');
-  if (payload.lesson_type === 'text' && !payload.body) return toast('Reading lessons need lesson text.', 'error');
-  if (payload.lesson_type !== 'text' && !payload.content_url) return toast('Add a URL or upload a file for this lesson.', 'error');
+  let answerKey = null;
+  if (payload.lesson_type === 'quiz' || payload.lesson_type === 'scenario') {
+    try {
+      if (payload.lesson_type === 'quiz') {
+        const q = parseQuiz(payload.body || ''); payload.interactive = q.interactive; payload.pass_score = q.pass; answerKey = { answer_key: q.key, source: payload.body };
+      } else {
+        const sc = parseScenario(payload.body || ''); payload.interactive = sc.interactive; answerKey = { answer_key: [], source: payload.body };
+      }
+    } catch (err) { return toast(err.message, 'error'); }
+    payload.body = null; payload.content_url = null;   // the script (and any answers) stay private
+  } else if (payload.lesson_type === 'text' && !payload.body) return toast('Reading lessons need lesson text.', 'error');
+  else if (payload.lesson_type !== 'text' && !payload.content_url) return toast('Add a URL or upload a file for this lesson.', 'error');
   if (payload.content_url && !payload.content_url.startsWith('scorm:') && !safeUrl(payload.content_url)) return toast('Content URL must start with https://', 'error');
   const id = f.lesson_id.value;
-  const res = id ? await supabase.from('lessons').update(payload).eq('id', id) : await supabase.from('lessons').insert(payload);
+  const res = id ? await supabase.from('lessons').update(payload).eq('id', id).select('id').single()
+    : await supabase.from('lessons').insert(payload).select('id').single();
   if (res.error) return toast(res.error.message, 'error');
+  if (answerKey) {
+    const { error: kErr } = await supabase.from('lesson_answer_keys').upsert({ lesson_id: res.data.id, ...answerKey });
+    if (kErr) return toast('Lesson saved, but the answer key was not: ' + kErr.message, 'error');
+  }
   toast('Lesson saved.', 'success');
   await refreshAll();
   $(`lessons-${payload.course_id}`)?.classList.remove('hidden');
@@ -377,19 +412,31 @@ async function renderAdmins() {
 }
 
 // ------------------------------------------------------------ reports
-function renderReports() {
+let quizBest = new Map();   // "userId:courseId" -> best knowledge-check score
+async function loadQuizScores() {
+  const { data } = await supabase.from('quiz_attempts').select('user_id, score, lessons(course_id)');
+  quizBest = new Map();
+  (data || []).forEach((a) => {
+    const k = `${a.user_id}:${a.lessons?.course_id}`;
+    quizBest.set(k, Math.max(quizBest.get(k) ?? 0, a.score));
+  });
+}
+const quizScore = (c) => { const v = quizBest.get(`${c.user_id}:${c.course_id}`); return v === undefined ? '' : `${v}%`; };
+
+async function renderReports() {
+  await loadQuizScores();
   const filterSel = isSuper ? `<label class="sr-only" for="r-tenant">Organization</label><select id="r-tenant" class="${inputCls} !w-64"><option value="">All organizations</option>${tenantOptions()}</select>` : '';
   $('panel-reports').innerHTML = `<div class="ga-card p-6 space-y-4">
     <div class="flex flex-wrap justify-between items-center gap-3"><h2 class="text-lg font-bold text-[#F3E5AB]">Compliance ledger</h2>
       <div class="flex gap-2">${filterSel}<button type="button" id="csv-btn" class="ga-btn ga-btn-gold">Export CSV</button></div></div>
-    <div class="overflow-x-auto"><table class="ga-table"><thead><tr><th scope="col">Learner</th><th scope="col">ID</th><th scope="col">Organization</th><th scope="col">Course</th><th scope="col">CEUs</th><th scope="col">Completed</th></tr></thead>
+    <div class="overflow-x-auto"><table class="ga-table"><thead><tr><th scope="col">Learner</th><th scope="col">ID</th><th scope="col">Organization</th><th scope="col">Course</th><th scope="col">Knowledge check</th><th scope="col">CEUs</th><th scope="col">Completed</th></tr></thead>
     <tbody id="report-rows"></tbody></table></div></div>`;
   const draw = () => {
     const t = $('r-tenant')?.value;
     const rows = completions.filter((c) => !t || c.tenant_id === t);
     $('report-rows').innerHTML = rows.length ? rows.map((c) => `<tr><td>${esc(c.profiles?.first_name)} ${esc(c.profiles?.last_name)}</td><td class="font-mono text-xs">${esc(c.profiles?.unique_identifier)}</td>
-      <td>${esc(c.tenants?.name)}</td><td>${esc(c.courses?.course_number)} ${esc(c.courses?.title)}</td><td>${esc(c.courses?.ceu_credits)}</td><td>${esc(new Date(c.completed_at).toLocaleDateString())}</td></tr>`).join('')
-      : '<tr><td colspan="6" class="text-[#B9AE90]">No completions recorded.</td></tr>';
+      <td>${esc(c.tenants?.name)}</td><td>${esc(c.courses?.course_number)} ${esc(c.courses?.title)}</td><td>${esc(quizScore(c))}</td><td>${esc(c.courses?.ceu_credits)}</td><td>${esc(new Date(c.completed_at).toLocaleDateString())}</td></tr>`).join('')
+      : '<tr><td colspan="7" class="text-[#B9AE90]">No completions recorded.</td></tr>';
     return rows;
   };
   draw();
@@ -397,9 +444,9 @@ function renderReports() {
   $('csv-btn').onclick = () => {
     const rows = draw();
     const cell = (x) => `"${String(x ?? '').replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`;
-    const lines = [['First name', 'Last name', 'Email', 'Learner ID', 'Organization', 'Course number', 'Course', 'CEUs', 'Completed', 'Certificate ID']]
+    const lines = [['First name', 'Last name', 'Email', 'Learner ID', 'Organization', 'Course number', 'Course', 'Knowledge check best score', 'CEUs', 'Completed', 'Certificate ID']]
       .concat(rows.map((c) => [c.profiles?.first_name, c.profiles?.last_name, c.profiles?.email, c.profiles?.unique_identifier, c.tenants?.name,
-        c.courses?.course_number, c.courses?.title, c.courses?.ceu_credits, c.completed_at, `GA-${c.id}`]));
+        c.courses?.course_number, c.courses?.title, quizScore(c), c.courses?.ceu_credits, c.completed_at, `GA-${c.id}`]));
     const blob = new Blob([lines.map((r) => r.map(cell).join(',')).join('\n')], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `Griffin_Academy_Compliance_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
@@ -489,6 +536,7 @@ async function renderTenants() {
       <fieldset class="border-t border-[#2E2A22] pt-3 space-y-2"><legend class="ga-label">Billing</legend>
         <label class="ga-label" for="t-billing">How this organization pays for training</label>
         <select id="t-billing" class="${inputCls}">${[['invoice', 'Invoice (billed by Griffin Consulting)'], ['prepaid', 'Prepaid / included with other services'], ['complimentary', 'Complimentary'], ['stripe', 'Card payment (Stripe)']].map(([k, l]) => `<option value="${k}" ${(t.billing_method || 'invoice') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <label class="flex gap-2 items-center text-xs text-[#CFC4A6] py-1"><input id="t-leader" type="checkbox" class="w-4 h-4 accent-[#D4AF37]" ${t.leaderboard_enabled ? 'checked' : ''}> Show a leaderboard to this organization's learners (first name and last initial only)</label>
         <label class="ga-label" for="t-bnotes">Billing notes (contract, PO, terms)</label><textarea id="t-bnotes" rows="2" class="${inputCls}">${esc(t.billing_notes)}</textarea></fieldset>
       <div><label class="ga-label" for="t-logo">Logo</label><input id="t-logo" type="file" accept="image/*" class="text-xs text-[#CFC4A6]"></div>
       <button type="submit" class="ga-btn ga-btn-gold w-full">Save organization</button>
@@ -531,6 +579,7 @@ async function renderTenants() {
       training_contact_first_name: v('t-tf'), training_contact_last_name: v('t-tl'), training_contact_email: v('t-te'), training_contact_phone: v('t-tp'),
       technical_contact_first_name: v('t-xf'), technical_contact_last_name: v('t-xl'), technical_contact_email: v('t-xe'), technical_contact_phone: v('t-xp'),
       issue_link: v('t-issue'), billing_method: v('t-billing'), billing_notes: v('t-bnotes') || null,
+      leaderboard_enabled: $('t-leader').checked,
     };
     const logo = $('t-logo').files[0];
     if (logo) { const url = await upload(logo, 'logos'); if (url) payload.logo_url = url; }

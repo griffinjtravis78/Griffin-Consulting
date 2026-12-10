@@ -2,6 +2,7 @@
 import { supabase, checkAuth, signOut, esc, safeUrl, toast, renderLessonBody } from './app.js';
 import { openCertificate } from './certificate.js';
 import { isScormRef, ensureScormServer, scormLaunchUrl, installScormApi } from './scorm.js';
+import { celebrate, loadGame, dashboardHtml, leaderboardHtml, quizHtml, mountQuiz, scenarioHtml, mountScenario } from './game.js';
 let stopScorm = null;
 
 let me = null;
@@ -90,7 +91,7 @@ function renderLibrary() {
   if (!courses.length) { lib.innerHTML = '<div class="ga-card p-6 text-sm">No courses are assigned to your organization yet.</div>'; return; }
   const groups = {};
   courses.forEach((c) => { (groups[c.category || 'Courses'] ||= []).push(c); });
-  lib.innerHTML = `<form id="redeem-form" class="ga-card p-4 flex flex-wrap items-end gap-3">
+  lib.innerHTML = `<div id="game-dash"></div><form id="redeem-form" class="ga-card p-4 flex flex-wrap items-end gap-3">
       <div class="flex-grow min-w-[220px]"><label class="ga-label" for="redeem-code">Have an access code?</label>
         <input id="redeem-code" class="ga-input font-mono uppercase" placeholder="ENTER-CODE" autocomplete="off"></div>
       <button type="submit" class="ga-btn ga-btn-gold">Unlock</button></form>` + Object.entries(groups).map(([cat, list]) => `
@@ -119,7 +120,15 @@ function renderLibrary() {
       </div>
     </section>`).join('');
   lib.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openCourse(Number(b.dataset.open))));
+  refreshDashboard();
   document.getElementById('redeem-form').addEventListener('submit', (e) => { e.preventDefault(); redeem(document.getElementById('redeem-code').value); });
+}
+
+async function refreshDashboard() {
+  const box = document.getElementById('game-dash');
+  if (!box) return;
+  const [g, lb] = await Promise.all([loadGame(me.id), leaderboardHtml(activeTenant)]);
+  box.innerHTML = dashboardHtml(g, lb);
 }
 
 async function redeem(code) {
@@ -197,13 +206,27 @@ function openCourse(id, lessonId) {
   document.getElementById('lesson-done')?.addEventListener('click', () => markLesson(c, current));
   if (stopScorm) { stopScorm(); stopScorm = null; }
   if (current && isScormRef(current.content_url)) startScorm(c, current);
+  const finishInteractive = () => {
+    doneLessons.add(current.id);
+    const next = c.lessons.find((x) => !doneLessons.has(x.id));
+    const pane = document.getElementById('lesson-pane');
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'ga-btn ga-btn-gold mt-6';
+    btn.textContent = next ? 'Continue to next lesson' : 'Back to course overview';
+    btn.onclick = () => openCourse(c.id, next ? next.id : current.id);
+    pane.appendChild(btn);
+  };
+  if (current?.lesson_type === 'quiz') mountQuiz(current, finishInteractive);
+  if (current?.lesson_type === 'scenario') mountScenario(current, finishInteractive);
   view.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function lessonHtml(l) {
   const url = safeUrl(l.content_url);
   let media = '';
-  if (l.lesson_type === 'text') media = `<div class="ga-prose">${renderLessonBody(l.body)}</div>`;
+  if (l.lesson_type === 'quiz') media = quizHtml(l);
+  else if (l.lesson_type === 'scenario') media = scenarioHtml();
+  else if (l.lesson_type === 'text') media = `<div class="ga-prose">${renderLessonBody(l.body)}</div>`;
   else if (isScormRef(l.content_url)) media = `<div id="scorm-status" class="text-xs text-[#B9AE90] mb-2" role="status">Loading course player…</div>
       <iframe id="scorm-frame" title="${esc(l.title)}" class="w-full h-[640px] rounded-lg bg-white border-0" allow="fullscreen; autoplay"></iframe>`;
   else if (l.lesson_type === 'video' && url) {
@@ -224,6 +247,8 @@ function lessonHtml(l) {
     <div class="border-t border-[#2E2A22] mt-8 pt-5 flex justify-end">
       ${done ? '<span class="ga-pill ga-pill-green">Lesson done</span>'
         : isScormRef(l.content_url) ? '<span class="text-xs text-[#B9AE90]">This lesson completes itself when you finish the module.</span>'
+        : l.lesson_type === 'quiz' ? '<span class="text-xs text-[#B9AE90]">Pass the knowledge check to complete this lesson.</span>'
+        : l.lesson_type === 'scenario' ? '<span class="text-xs text-[#B9AE90]">Reach any ending to complete this lesson. Find the best path for bonus XP.</span>'
         : '<button type="button" id="lesson-done" class="ga-btn ga-btn-gold">Mark lesson done &amp; continue</button>'}
     </div>`;
 }
@@ -253,6 +278,7 @@ async function markLesson(c, l) {
   const { error } = await supabase.from('lesson_progress').upsert({ user_id: me.id, lesson_id: l.id }, { ignoreDuplicates: true });
   if (error) return toast('Could not save progress: ' + error.message, 'error');
   doneLessons.add(l.id);
+  celebrate(10, 'Lesson complete');
   const next = c.lessons.find((x) => !doneLessons.has(x.id));
   openCourse(c.id, next ? next.id : l.id);
 }
@@ -261,7 +287,7 @@ async function completeCourse(c) {
   const { error } = await supabase.from('student_completions').insert({ user_id: me.id, course_id: c.id, tenant_id: activeTenant.id });
   if (error) return toast('Could not record completion: ' + error.message, 'error');
   await loadData();
-  toast('Course completed. Your certificate is ready.', 'success');
+  celebrate(50, 'Course complete! Certificate unlocked');
   openCourse(c.id);
 }
 
