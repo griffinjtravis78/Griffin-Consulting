@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="./assets/img/favicon.png">
+<link rel="apple-touch-icon" href="./assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="./assets/css/tailwind.css">
+<link rel="stylesheet" href="./assets/css/academy.css">
+<script src="./assets/js/consent.js" defer></script>
+<title>My Learning · Griffin Academy</title>
+<script type="module" src="./assets/js/student.js"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+<a href="#main" class="sr-only focus:not-sr-only">Skip to content</a>
+<header class="border-b border-[#2E2A22] bg-[#0E0E0E]/90">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <a href="./index.html" class="flex items-center gap-3" aria-label="Griffin Academy home">
+  <img src="./assets/img/emblem.jpg" alt="" class="w-11 h-12 object-contain">
+  <span class="leading-none">
+    <span class="block font-extrabold tracking-wider text-lg ga-gold-text">GRIFFIN ACADEMY</span>
+    <span class="block text-[10px] tracking-[.25em] text-[#F3E5AB] mt-1">BY GRIFFIN CONSULTING</span>
+  </span>
+</a>
+    <div class="flex flex-wrap items-center gap-2">
+      <img id="tenant-logo" alt="" class="hidden w-9 h-9 rounded object-contain bg-white/5 border border-[#2E2A22]">
+      <label for="tenant-switch" class="sr-only">Organization</label>
+      <select id="tenant-switch" class="ga-input hidden !w-auto !py-1.5"></select>
+      <span id="tenant-name" class="text-xs font-semibold text-[#E6C97A]"></span>
+    </div>
+    <nav class="flex flex-wrap items-center gap-1" aria-label="Student sections">
+      <button class="ga-tab" id="tab-courses" aria-pressed="true" data-tab="courses">My Courses</button>
+      <button class="ga-tab" id="tab-transcript" aria-pressed="false" data-tab="transcript">Transcript</button>
+      <button class="ga-tab" id="tab-profile" aria-pressed="false" data-tab="profile">Profile</button>
+      <button class="ga-btn ga-btn-ghost ml-1" id="signout">Sign out</button>
+    </nav>
+  </div>
+</header>
+<main id="main" class="flex-grow max-w-7xl w-full mx-auto px-4 py-8">
+  <section id="panel-courses" class="space-y-8">
+    <div>
+      <h1 id="welcome" class="text-2xl font-bold text-[#F3E5AB]">My Courses</h1>
+      <p class="text-sm text-[#B9AE90] mt-1">Pick a course to continue. Finish every lesson to earn your certificate.</p>
+    </div>
+    <div id="course-library" class="space-y-10"><p class="text-sm text-[#B9AE90]">Loading your courses…</p></div>
+    <div id="course-view" class="hidden"></div>
+  </section>
+  <section id="panel-transcript" class="hidden"></section>
+  <section id="panel-profile" class="hidden"></section>
+</main>
+<footer class="border-t border-[#2E2A22] px-6 py-5 text-center text-xs text-[#B9AE90] space-y-2">
+  <p>&copy; 2026 Griffin Property and Holdings LLC, doing business as Griffin Consulting. All Rights Reserved.</p>
+  <nav aria-label="Policies" class="flex justify-center gap-4 flex-wrap">
+    <a class="underline underline-offset-2" href="./legal.html#terms">Terms of Service</a>
+    <a class="underline underline-offset-2" href="./legal.html#privacy">Privacy Policy</a>
+    <a class="underline underline-offset-2" href="./legal.html#cookies">Cookie Notice</a>
+    <a class="underline underline-offset-2" href="./legal.html#copyright">Copyright</a>
+    <a class="underline underline-offset-2" href="./legal.html#accessibility">Accessibility</a>
+    <a class="underline underline-offset-2" href="./legal.html#payments">Payments &amp; Refunds</a>
+    <a class="underline underline-offset-2" href="./legal.html#disclaimers">Disclaimers</a>
+    <a class="underline underline-offset-2" href="../index.html">griffinconsult.solutions</a>
+  </nav>
+</footer>
+</body>
+</html>
