@@ -51,7 +51,7 @@ const tenantOptions = (sel, includeGlobal = false) =>
   tenants.map((t) => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
 
 async function refreshAll() {
-  let cq = supabase.from('courses').select('*, tenants(name), lessons(*)').order('course_number');
+  let cq = supabase.from('courses').select('*, tenants!courses_tenant_id_fkey(name), lessons(*)').order('course_number');
   if (!isSuper) cq = cq.eq('tenant_id', me.tenant_id);
   const [{ data: cs }, { data: comp }, { count: learners }] = await Promise.all([
     cq,
@@ -385,7 +385,7 @@ async function loadLearnerRows(q = '') {
 
 // ------------------------------------------------------------ admins
 async function renderAdmins() {
-  let q = supabase.from('profiles').select('*, tenants(name)').in('role', ['admin', 'super_admin']).order('email');
+  let q = supabase.from('profiles').select('*, tenants!profiles_tenant_id_fkey(name)').in('role', ['admin', 'super_admin']).order('email');
   if (!isSuper) q = q.eq('tenant_id', me.tenant_id);
   const { data: admins } = await q;
   $('panel-admins').innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-[380px_minmax(0,1fr)] gap-6">
