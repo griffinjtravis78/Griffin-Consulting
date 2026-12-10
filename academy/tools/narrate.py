@@ -17,14 +17,14 @@ import soundfile as sf
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 sys.path.insert(0, str(Path(__file__).parent))
-from build_courses import parse  # noqa: E402
+from build_courses import parse, reading  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = os.environ.get("KOKORO_MODEL", "/home/claude/tts/kokoro.onnx")
 VOICES = os.environ.get("KOKORO_VOICES", "/home/claude/tts/voices.bin")
 FONTS = Path(os.environ.get("MONTSERRAT_DIR", "/home/claude/build/node_modules/@expo-google-fonts/montserrat"))
 PHOTO = ROOT / "assets/img/travis-griffin.jpg"
-VOICE = os.environ.get("NARRATOR_VOICE", "am_michael")
+VOICE = os.environ.get("NARRATOR_VOICE", "am_liam")   # chosen by Travis, Dec 2026
 
 
 def font(weight, size):
@@ -86,8 +86,11 @@ def ts(t):
     return f"{int(h):02d}:{int(m):02d}:{s:06.3f}"
 
 
+INTRO_SECONDS = 5.6   # media/intro.mp4 is prepended to every lesson; captions start after it
+
+
 def narrate(kokoro, sentences, wav_path, vtt_path):
-    sr, chunks, cues, t = 24000, [], [], 0.6
+    sr, chunks, cues, t = 24000, [], [], 0.6 + INTRO_SECONDS
     chunks.append(np.zeros(int(sr * 0.6), dtype=np.float32))
     for s in sentences:
         audio, sr = kokoro.create(s, voice=VOICE, speed=1.0, lang="en-us")
@@ -96,7 +99,7 @@ def narrate(kokoro, sentences, wav_path, vtt_path):
         pause = 0.45
         chunks += [audio.astype(np.float32), np.zeros(int(sr * pause), dtype=np.float32)]
         t += dur + pause
-    sf.write(wav_path, np.concatenate(chunks), sr)
+    sf.write(wav_path, np.concatenate(chunks), sr)   # body audio; the intro supplies the first INTRO_SECONDS
     with open(vtt_path, "w", encoding="utf-8") as f:
         f.write("WEBVTT\n\n")
         for i, (a, b, text) in enumerate(cues, 1):
@@ -110,6 +113,7 @@ def main(only):
     media.mkdir(exist_ok=True)
     for md in sorted((ROOT / "content").glob("*/*.md")):
         course, lessons = parse(md)
+        lessons = reading(lessons)
         if only and course["course_number"] not in only:
             continue
         for n, lesson in enumerate(lessons, 1):
@@ -117,13 +121,16 @@ def main(only):
             if stem.with_suffix(".mp4").exists():
                 print("skip", stem.name); continue
             with tempfile.TemporaryDirectory() as tmp:
-                png, wav = Path(tmp) / "slide.jpg", Path(tmp) / "voice.wav"
+                png, wav, body = Path(tmp) / "slide.jpg", Path(tmp) / "voice.wav", Path(tmp) / "body.mp4"
                 slide(course, n, lesson["title"], png)
                 narrate(kokoro, [f"Lesson {n}. {lesson['title']}."] + spoken(lesson["body"]), wav, stem.with_suffix(".vtt"))
-                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "2", "-i", str(png), "-i", str(wav),
-                                "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "28", "-pix_fmt", "yuv420p",
-                                "-c:a", "aac", "-b:a", "64k", "-ac", "1", "-shortest", "-movflags", "+faststart",
-                                str(stem.with_suffix(".mp4"))], check=True)
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "25", "-i", str(png), "-i", str(wav),
+                                "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "28", "-pix_fmt", "yuv420p", "-r", "25",
+                                "-c:a", "aac", "-b:a", "96k", "-ar", "24000", "-ac", "1", "-shortest", str(body)], check=True)
+                # prepend the opener (logo flight, wings, roar)
+                (Path(tmp) / "list.txt").write_text(f"file '{media / 'intro.mp4'}'\nfile '{body}'\n")
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(Path(tmp) / "list.txt"),
+                                "-c", "copy", "-movflags", "+faststart", str(stem.with_suffix(".mp4"))], check=True)
             print("made", stem.name, flush=True)
 
 
