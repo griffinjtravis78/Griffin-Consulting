@@ -1,4 +1,4 @@
-import { supabase, configured, toast } from './app.js?v=20261210a';
+import { supabase, configured, toast } from './app.js?v=20261211a';
 
 const err = document.getElementById('login-error');
 const showErr = (m) => { err.textContent = m; err.classList.remove('hidden'); };

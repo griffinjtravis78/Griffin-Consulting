@@ -54,7 +54,7 @@ Q: Your question?                Narration text.
 
 ## Releasing changes
 
-Scripts and styles are loaded with a version tag (`?v=20261210a`) so browsers and the GitHub Pages cache pick up new code right away. When you change any file in `assets/`, change that tag everywhere (find and replace) in the same commit.
+Scripts and styles are loaded with a version tag (`?v=20261211a`) so browsers and the GitHub Pages cache pick up new code right away. When you change any file in `assets/`, change that tag everywhere (find and replace) in the same commit.
 
 ## Styles and scripts
 

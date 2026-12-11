@@ -159,13 +159,13 @@ create table public.scorm_attempts (
 );
 create index scorm_attempts_lesson_idx on public.scorm_attempts (lesson_id);
 
--- override codes: unlock a course, a category (bundle) or every paid course, free of charge
+-- override codes: unlock a course, a category or every paid course, free of charge
 create table public.access_codes (
   id bigint generated always as identity primary key,
   code text not null unique check (code ~ '^[A-Z0-9-]{4,40}$'),
   description text,
   course_id bigint references public.courses (id) on delete cascade,  -- one course, or
-  category text,                                                     -- a whole bundle, or both null = all paid courses
+  category text,                                                     -- a whole category, or both null = all paid courses
   max_uses integer check (max_uses is null or max_uses > 0),
   uses integer not null default 0,
   expires_at timestamptz,

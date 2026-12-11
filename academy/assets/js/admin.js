@@ -1,9 +1,9 @@
 // Griffin Academy: administration (tenant admins and the super admin)
-import { supabase, checkAuth, signOut, esc, safeUrl, toast } from './app.js?v=20261210a';
-import { SUPABASE_URL } from './config.js?v=20261210a';
-import { uploadScormZip } from './scorm.js?v=20261210a';
-import { renderFinancials } from './financials.js?v=20261210a';
-import { parseQuiz, parseScenario } from './game.js?v=20261210a';
+import { supabase, checkAuth, signOut, esc, safeUrl, toast } from './app.js?v=20261211a';
+import { SUPABASE_URL } from './config.js?v=20261211a';
+import { uploadScormZip } from './scorm.js?v=20261211a';
+import { renderFinancials } from './financials.js?v=20261211a';
+import { parseQuiz, parseScenario } from './game.js?v=20261211a';
 
 let me = null;
 let isSuper = false;
@@ -91,7 +91,7 @@ function renderCourses() {
         <div><label class="ga-label" for="c-ceu">CEU credits</label><input id="c-ceu" type="number" min="0" step="0.1" class="${inputCls}" value="${esc(c.ceu_credits ?? 0)}"></div>
       </div>
       <div><label class="ga-label" for="c-title">Title</label><input id="c-title" required class="${inputCls}" value="${esc(c.title)}"></div>
-      <div><label class="ga-label" for="c-cat">Bundle / category</label><input id="c-cat" class="${inputCls}" value="${esc(c.category)}" placeholder="New Supervisor Bundle" list="cat-list">
+      <div><label class="ga-label" for="c-cat">Category</label><input id="c-cat" class="${inputCls}" value="${esc(c.category)}" placeholder="New Supervisor" list="cat-list">
         <datalist id="cat-list">${[...new Set(courses.map((x) => x.category).filter(Boolean))].map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div>
       <div><label class="ga-label" for="c-desc">Description</label><textarea id="c-desc" rows="3" class="${inputCls}">${esc(c.description)}</textarea></div>
       <div class="grid grid-cols-2 gap-3 items-end">
@@ -123,7 +123,7 @@ function courseCard(c) {
           ${c.archived ? '<span class="ga-pill ga-pill-red">Archived</span>' : ''}
         </div>
         <h3 class="mt-2 font-bold text-[#F3E5AB]">${esc(c.title)}</h3>
-        <p class="text-xs text-[#B9AE90]">${esc(c.category || 'No bundle')} · ${esc(c.tenants?.name || 'Global catalog')} · ${c.lessons.length} lessons · ${esc(c.ceu_credits)} CEUs</p>
+        <p class="text-xs text-[#B9AE90]">${esc(c.category || 'No category')} · ${esc(c.tenants?.name || 'Global catalog')} · ${c.lessons.length} lessons · ${esc(c.ceu_credits)} CEUs</p>
       </div>
       <div class="flex flex-wrap gap-2 items-start">
         <button type="button" class="ga-btn ga-btn-ghost" data-act="edit" data-id="${c.id}">Edit</button>
@@ -467,7 +467,7 @@ async function renderCodes() {
       <div><label class="ga-label" for="k-desc">Note (who it's for)</label><input id="k-desc" class="${inputCls}"></div>
       <div><label class="ga-label" for="k-scope">Unlocks</label><select id="k-scope" class="${inputCls}">
         <option value="all">Every paid course</option>
-        ${cats.map((c) => `<option value="cat:${esc(c)}">Bundle: ${esc(c)}</option>`).join('')}
+        ${cats.map((c) => `<option value="cat:${esc(c)}">Category: ${esc(c)}</option>`).join('')}
         ${paid.map((c) => `<option value="course:${c.id}">Course: ${esc(c.course_number || '')} ${esc(c.title)}</option>`).join('')}</select></div>
       <div class="grid grid-cols-2 gap-2"><div><label class="ga-label" for="k-max">Max uses (blank = unlimited)</label><input id="k-max" type="number" min="1" class="${inputCls}"></div>
         <div><label class="ga-label" for="k-exp">Expires</label><input id="k-exp" type="date" class="${inputCls}"></div></div>
@@ -476,7 +476,7 @@ async function renderCodes() {
     <div class="ga-card p-6 min-w-0"><h2 class="text-lg font-bold text-[#F3E5AB] mb-3">Codes</h2>
       <div class="overflow-x-auto"><table class="ga-table"><thead><tr><th scope="col">Code</th><th scope="col">Unlocks</th><th scope="col">Used</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody id="code-rows">${(codes || []).map((k) => `<tr><td><p class="font-mono text-[#F3E5AB]">${esc(k.code)}</p><p class="text-xs text-[#B9AE90]">${esc(k.description)}</p></td>
-        <td class="text-xs">${k.course_id ? esc(k.courses?.title) : k.category ? `Bundle: ${esc(k.category)}` : 'Every paid course'}</td>
+        <td class="text-xs">${k.course_id ? esc(k.courses?.title) : k.category ? `Category: ${esc(k.category)}` : 'Every paid course'}</td>
         <td>${k.uses}${k.max_uses ? ` / ${k.max_uses}` : ''}</td><td class="text-xs">${k.expires_at ? esc(new Date(k.expires_at).toLocaleDateString()) : 'Never'}</td>
         <td><span class="ga-pill ${k.active ? 'ga-pill-green' : 'ga-pill-red'}">${k.active ? 'Active' : 'Off'}</span></td>
         <td class="text-right"><button type="button" class="ga-btn ga-btn-ghost" data-code="${k.id}" data-active="${!k.active}">${k.active ? 'Turn off' : 'Turn on'}</button></td></tr>`).join('') || '<tr><td colspan="6" class="text-[#B9AE90]">No codes yet.</td></tr>'}</tbody></table></div></div></div>`;
