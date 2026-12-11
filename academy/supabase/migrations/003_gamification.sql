@@ -63,7 +63,7 @@ insert into public.badges (code, name, description, sort) values
   ('sharp_eyes', 'Eagle Eyes', 'Scored 100% on a knowledge check', 2),
   ('wise_choice', 'Lion Heart', 'Found the best path through a scenario', 3),
   ('course_finisher', 'Course Finisher', 'Completed a course', 4),
-  ('bundle_master', 'Bundle Master', 'Completed every course in a bundle', 5),
+  ('bundle_master', 'Category Master', 'Completed every course in a category', 5),
   ('streak_3', 'On a Roll', 'Learned on 3 days in a row', 6),
   ('streak_7', 'Unstoppable', 'Learned on 7 days in a row', 7)
 on conflict (code) do nothing;

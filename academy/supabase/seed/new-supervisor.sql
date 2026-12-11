@@ -3,8 +3,8 @@ begin;
 
 with c as (
   insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'NSB-101', 'Communicating as a New Supervisor', 'Move from peer to leader by communicating with clarity, consistency and care, in one-on-ones, team meetings and the hard conversations in between.', 'New Supervisor Bundle',
-         4900, false, 0
+  select 'NSB-101', 'Communicating as a New Supervisor', 'Move from peer to leader by communicating with clarity, consistency and care, in one-on-ones, team meetings and the hard conversations in between.', 'New Supervisor',
+         999, false, 0
   where not exists (select 1 from public.courses where course_number = 'NSB-101' and tenant_id is null)
   returning id
 )
@@ -76,8 +76,8 @@ Pick a difficult message you may need to deliver this quarter. Draft it using CL
 
 with c as (
   insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'NSB-102', 'Giving Feedback That Improves Performance', 'Give timely, specific and fair feedback that recognizes what is working, redirects what isn''t and builds a team that welcomes it.', 'New Supervisor Bundle',
-         4900, false, 0
+  select 'NSB-102', 'Giving Feedback That Improves Performance', 'Give timely, specific and fair feedback that recognizes what is working, redirects what isn''t and builds a team that welcomes it.', 'New Supervisor',
+         999, false, 0
   where not exists (select 1 from public.courses where course_number = 'NSB-102' and tenant_id is null)
   returning id
 )
@@ -140,8 +140,8 @@ Ask each person who reports to you for one piece of feedback about your supervis
 
 with c as (
   insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'NSB-103', 'Coaching Your Team for Growth', 'Shift from having all the answers to helping people find their own, using coaching conversations that build skill, confidence and ownership.', 'New Supervisor Bundle',
-         4900, false, 0
+  select 'NSB-103', 'Coaching Your Team for Growth', 'Shift from having all the answers to helping people find their own, using coaching conversations that build skill, confidence and ownership.', 'New Supervisor',
+         999, false, 0
   where not exists (select 1 from public.courses where course_number = 'NSB-103' and tenant_id is null)
   returning id
 )
@@ -201,8 +201,8 @@ Choose one task you currently do that would help someone on your team grow. Dele
 
 with c as (
   insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'NSB-104', 'Leading Through Change', 'Help your team understand, adopt and sustain change, from new systems and policies to reorganizations, while keeping people engaged and work moving.', 'New Supervisor Bundle',
-         4900, false, 0
+  select 'NSB-104', 'Leading Through Change', 'Help your team understand, adopt and sustain change, from new systems and policies to reorganizations, while keeping people engaged and work moving.', 'New Supervisor',
+         999, false, 0
   where not exists (select 1 from public.courses where course_number = 'NSB-104' and tenant_id is null)
   returning id
 )

@@ -1,5 +1,5 @@
 // Griffin Academy: knowledge checks, branching scenarios, XP, levels, badges and leaderboards
-import { supabase, esc, toast } from './app.js?v=20261210a';
+import { supabase, esc, toast } from './app.js?v=20261211a';
 
 export const LEVELS = [
   { name: 'Recruit', xp: 0 }, { name: 'Fledgling', xp: 100 }, { name: 'Talon', xp: 250 }, { name: 'Wingbearer', xp: 500 },
