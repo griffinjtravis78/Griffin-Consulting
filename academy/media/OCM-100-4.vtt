@@ -1,0 +1,82 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:09.528
+Lesson 4. Curricula, change impacts and stakeholders.
+
+2
+00:00:09.978 --> 00:00:10.959
+Curricula.
+
+3
+00:00:11.409 --> 00:00:15.655
+A curriculum is a single-modality course built from one or more requirements.
+
+4
+00:00:16.105 --> 00:00:21.289
+Link requirements on the curriculum's page; the curriculum rolls up their seat time and hours.
+
+5
+00:00:21.739 --> 00:00:28.139
+Curricula carry the milestone dates: development start, development due, validation due, revision due and Go Live.
+
+6
+00:00:28.589 --> 00:00:32.151
+A curriculum can only include requirements of its own modality.
+
+7
+00:00:32.601 --> 00:00:33.945
+Change impacts.
+
+8
+00:00:34.395 --> 00:00:43.057
+A change impact (CHG-001) describes how work changes: the current state, the future state, the type of impact and the risks and readiness needs.
+
+9
+00:00:43.507 --> 00:00:50.141
+Link it to the requirements that address it and to the org units and audience segments it affects, with a severity and headcount.
+
+10
+00:00:50.591 --> 00:00:56.650
+A requirement can't be submitted unless it has a linked change impact or a documented reason why there isn't one.
+
+11
+00:00:57.100 --> 00:00:58.316
+Stakeholders.
+
+12
+00:00:58.766 --> 00:01:11.758
+A stakeholder record (STK-001) captures a person, org unit or audience segment: their power and interest, their stance from champion to resistant, their concerns, and your engagement strategy, key messages, channels and cadence.
+
+13
+00:01:12.208 --> 00:01:16.112
+Track how each stakeholder's involvement shifts across the ADDIE phases.
+
+14
+00:01:16.562 --> 00:01:18.034
+Comments and history.
+
+15
+00:01:18.484 --> 00:01:21.364
+Every item has a comment thread and a history ledger.
+
+16
+00:01:21.814 --> 00:01:27.873
+The history is append-only and tamper-evident: every change records who, what, when and the old and new values.
+
+17
+00:01:28.323 --> 00:01:30.819
+Nothing can be edited or deleted from it.
+
+18
+00:01:31.269 --> 00:01:32.122
+Try it.
+
+19
+00:01:32.572 --> 00:01:37.052
+Create a change impact, link it to your requirement and to an affected audience segment.
+
+20
+00:01:37.502 --> 00:01:41.214
+Then create a curriculum, set a Go Live date and link the requirement.
+

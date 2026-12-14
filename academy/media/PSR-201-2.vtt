@@ -1,0 +1,126 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:08.077
+Lesson 2. Gather the facts.
+
+2
+00:00:08.527 --> 00:00:11.023
+Opinions are a starting point, not evidence.
+
+3
+00:00:11.473 --> 00:00:15.143
+Before you look for causes, collect enough facts to see the pattern clearly.
+
+4
+00:00:15.593 --> 00:00:20.350
+You want to know where the problem is worst, when it shows up and what's different about those cases.
+
+5
+00:00:20.800 --> 00:00:22.272
+Ways to get the facts.
+
+6
+00:00:22.722 --> 00:00:27.543
+Data you already have: reports, ticket logs, error rates, timestamps, audit findings.
+
+7
+00:00:27.993 --> 00:00:30.639
+Go and see: watch the work happen where it happens.
+
+8
+00:00:31.089 --> 00:00:34.886
+Ten minutes at a workstation often reveals more than an hour in a meeting.
+
+9
+00:00:35.336 --> 00:00:41.800
+Ask the people doing the work: "Walk me through the last time this happened." Ask about specific cases, not general opinions.
+
+10
+00:00:42.250 --> 00:00:45.813
+Map the process: draw each step, who does it and where handoffs happen.
+
+11
+00:00:46.263 --> 00:00:48.183
+Problems cluster at handoffs.
+
+12
+00:00:48.633 --> 00:00:50.019
+Look for the pattern.
+
+13
+00:00:50.469 --> 00:00:52.048
+Stratify the data.
+
+14
+00:00:52.498 --> 00:00:56.850
+Break it down by location, shift, team, product, time of day or form type.
+
+15
+00:00:57.300 --> 00:01:01.140
+A problem that looks universal is often concentrated in one place.
+
+16
+00:01:01.590 --> 00:01:03.147
+Use a Pareto view.
+
+17
+00:01:03.597 --> 00:01:06.691
+Sort causes or categories from most to least frequent.
+
+18
+00:01:07.141 --> 00:01:12.687
+Often a small number of categories account for most of the occurrences, so you know where to focus first.
+
+19
+00:01:13.137 --> 00:01:15.121
+Compare good and bad cases.
+
+20
+00:01:15.571 --> 00:01:18.942
+What do the on-time claims have in common that the late ones don't?
+
+21
+00:01:19.392 --> 00:01:20.736
+Watch for traps.
+
+22
+00:01:21.186 --> 00:01:22.722
+The loudest example.
+
+23
+00:01:23.172 --> 00:01:27.545
+One dramatic story can outweigh a hundred quiet data points in people's minds.
+
+24
+00:01:27.995 --> 00:01:30.065
+Data that measures the wrong thing.
+
+25
+00:01:30.515 --> 00:01:33.117
+Make sure the measure matches the problem statement.
+
+26
+00:01:33.567 --> 00:01:34.954
+Collecting forever.
+
+27
+00:01:35.404 --> 00:01:37.879
+Gather enough to see the pattern, then move on.
+
+28
+00:01:38.329 --> 00:01:40.611
+You can collect more when you test a cause.
+
+29
+00:01:41.061 --> 00:01:41.915
+Try it.
+
+30
+00:01:42.365 --> 00:01:45.735
+For your problem, list three sources of facts you could get this week.
+
+31
+00:01:46.185 --> 00:01:50.836
+Then name one way to break the data down that might show where the problem is concentrated.
+

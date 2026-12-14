@@ -1,0 +1,78 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:09.187
+Lesson 9. Velocity and capacity dashboards.
+
+2
+00:00:09.637 --> 00:00:10.639
+Velocity.
+
+3
+00:00:11.089 --> 00:00:14.481
+Velocity shows how much estimated work gets done each day.
+
+4
+00:00:14.931 --> 00:00:25.726
+Requirements earn hours as they move: 70% when submitted, 85% when validated, 95% when approved and 100% when a curriculum containing them is Published.
+
+5
+00:00:26.176 --> 00:00:28.736
+Returns show up as rework hours, not hidden.
+
+6
+00:00:29.186 --> 00:00:31.618
+Daily earned hours with a rolling average.
+
+7
+00:00:32.068 --> 00:00:35.460
+Burn-up: earned hours vs. planned hours vs. total scope.
+
+8
+00:00:35.910 --> 00:00:39.899
+Schedule Performance Index (SPI): earned ÷ planned.
+
+9
+00:00:40.349 --> 00:00:43.293
+Below 1.00 means behind plan.
+
+10
+00:00:43.743 --> 00:00:46.709
+Forecast completion, compared with the latest Go Live.
+
+11
+00:00:47.159 --> 00:00:52.385
+Cumulative flow, cycle time, aging work and validation wait time, to find bottlenecks.
+
+12
+00:00:52.835 --> 00:00:56.505
+Go-Live risk for each curriculum: On Track, At Risk or Late.
+
+13
+00:00:56.955 --> 00:00:58.704
+Demand & Capacity.
+
+14
+00:00:59.154 --> 00:01:09.117
+Demand: total buffered hours, grouped by modality, status, complexity, phase, assignee, curriculum, Go Live month, process area or change impact type, with Go Live filters.
+
+15
+00:01:09.567 --> 00:01:16.841
+What-if: slide the contingency buffer between 15 and 30% to see the effect on total hours and each production activity.
+
+16
+00:01:17.291 --> 00:01:19.275
+What-if values are never saved.
+
+17
+00:01:19.725 --> 00:01:27.320
+Capacity: each week's available hours vs. allocated hours for each person, flagging over-allocation and unassigned demand.
+
+18
+00:01:27.770 --> 00:01:28.623
+Try it.
+
+19
+00:01:29.073 --> 00:01:36.263
+On Velocity, set the period to "Last 2 weeks." On Demand & Capacity, group by assignee and look for anyone over-allocated.
+

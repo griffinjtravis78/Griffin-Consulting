@@ -1,0 +1,130 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:08.696
+Lesson 7. Schedule and priorities.
+
+2
+00:00:09.146 --> 00:00:12.794
+The scheduling engine decides who works on what, on which days.
+
+3
+00:00:13.244 --> 00:00:15.228
+It runs after every change.
+
+4
+00:00:15.678 --> 00:00:17.022
+How it schedules.
+
+5
+00:00:17.472 --> 00:00:28.757
+It places each work item into its owner's available hours in this order: date-locked items first, then priority (P1 Critical to P4 Low), then rank within a priority, then committed due date.
+
+6
+00:00:29.207 --> 00:00:35.714
+It respects dependencies (validation follows building), time off, and a focus limit of six hours per item per day.
+
+7
+00:00:36.164 --> 00:00:38.276
+Projected vs. committed dates.
+
+8
+00:00:38.726 --> 00:00:41.713
+Projected start and finish are the engine's forecast.
+
+9
+00:00:42.163 --> 00:00:44.360
+They move freely as work changes.
+
+10
+00:00:44.810 --> 00:00:46.858
+Committed due dates are promises.
+
+11
+00:00:47.308 --> 00:00:50.167
+They never move without T&D Manager approval.
+
+12
+00:00:50.617 --> 00:00:54.905
+Slack is the number of workdays between the projected finish and the committed date.
+
+13
+00:00:55.355 --> 00:00:58.427
+Each item is On Schedule, Tight or Projected Late.
+
+14
+00:00:58.877 --> 00:01:00.071
+Baselines.
+
+15
+00:01:00.521 --> 00:01:10.484
+On Schedule & Priorities, a T&D Manager selects Commit dates & save baseline to set committed dates from the plan and freeze a baseline for the dashboards to compare against.
+
+16
+00:01:10.934 --> 00:01:12.598
+Changing priorities.
+
+17
+00:01:13.048 --> 00:01:13.709
+1.
+
+18
+00:01:14.159 --> 00:01:17.999
+Change a priority, rank or date lock in the table and choose a reason.
+
+19
+00:01:18.449 --> 00:01:19.079
+2.
+
+20
+00:01:19.529 --> 00:01:21.214
+Select Preview impact.
+
+21
+00:01:21.664 --> 00:01:29.067
+The engine re-runs on a copy and shows every due date that would move, any Go Live affected, locked-date conflicts and each person's load.
+
+22
+00:01:29.517 --> 00:01:30.221
+3.
+
+23
+00:01:30.671 --> 00:01:36.623
+Choose how to absorb the change: let dates shift, accept the risk on an item, reassign work or add hours.
+
+24
+00:01:37.073 --> 00:01:37.798
+4.
+
+25
+00:01:38.248 --> 00:01:39.699
+Submit for approval.
+
+26
+00:01:40.149 --> 00:01:44.031
+A Reprioritization Change Request goes to the T&D Manager.
+
+27
+00:01:44.481 --> 00:01:49.196
+Nothing changes until it's approved, and affected owners see a "change pending" badge.
+
+28
+00:01:49.646 --> 00:01:50.393
+5.
+
+29
+00:01:50.843 --> 00:01:56.901
+When it's approved, the new priorities and dates apply, a new baseline is saved and everyone affected is notified.
+
+30
+00:01:57.351 --> 00:01:58.205
+Try it.
+
+31
+00:01:58.655 --> 00:02:01.748
+Raise one item to P1 and preview the impact.
+
+32
+00:02:02.198 --> 00:02:04.651
+Look at which dates would move before you submit.
+

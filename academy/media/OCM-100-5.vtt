@@ -1,0 +1,102 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:09.037
+Lesson 5. The workflow, from Draft to Published.
+
+2
+00:00:09.487 --> 00:00:14.138
+Every item moves through the same statuses, and every move decides who acts next.
+
+3
+00:00:14.588 --> 00:00:15.740
+The statuses.
+
+4
+00:00:16.190 --> 00:00:18.686
+Draft and In Progress: the assignee builds it.
+
+5
+00:00:19.136 --> 00:00:22.272
+Submitted for Validation: the validator reviews it.
+
+6
+00:00:22.722 --> 00:00:26.797
+Returned: the validator sent it back with a comment, and the assignee reworks it.
+
+7
+00:00:27.247 --> 00:00:30.767
+Validated: it passed review and goes to approval automatically.
+
+8
+00:00:31.217 --> 00:00:33.862
+Submitted for Approval: the approver decides.
+
+9
+00:00:34.312 --> 00:00:39.731
+Approved / Baselined: signed off; content is locked and the estimate becomes the baseline.
+
+10
+00:00:40.181 --> 00:00:42.101
+Published: for curricula only.
+
+11
+00:00:42.551 --> 00:00:45.281
+Published is Done: the course is live for learners.
+
+12
+00:00:45.731 --> 00:00:48.526
+On Hold and Archived pause or retire an item.
+
+13
+00:00:48.976 --> 00:00:50.363
+Automatic routing.
+
+14
+00:00:50.813 --> 00:00:55.101
+Each status change creates the next person's work item and closes the last one.
+
+15
+00:00:55.551 --> 00:01:00.393
+The Next action box at the top of every item shows what's needed, from whom and by when.
+
+16
+00:01:00.843 --> 00:01:05.814
+If nobody suitable is assigned, the work goes to the T&D Manager's Unassigned Queue.
+
+17
+00:01:06.264 --> 00:01:08.077
+Rules that protect quality.
+
+18
+00:01:08.527 --> 00:01:13.199
+Segregation of duties: the person who built an item can't validate or approve it.
+
+19
+00:01:13.649 --> 00:01:22.972
+Gates: a curriculum can't be submitted for approval until its requirements are validated, and can't be Published until everything is approved and the Final Published Link is filled in.
+
+20
+00:01:23.422 --> 00:01:26.750
+Locked content: after submission, content can't be edited.
+
+21
+00:01:27.200 --> 00:01:29.973
+Changes after approval need a Change Request.
+
+22
+00:01:30.423 --> 00:01:34.967
+Overrides by a T&D Manager are allowed but always logged with a reason.
+
+23
+00:01:35.417 --> 00:01:36.271
+Try it.
+
+24
+00:01:36.721 --> 00:01:40.070
+Move your requirement from Draft to Submitted for Validation.
+
+25
+00:01:40.520 --> 00:01:45.171
+Sign in as your validator, return it with a comment, then resubmit and validate it.
+

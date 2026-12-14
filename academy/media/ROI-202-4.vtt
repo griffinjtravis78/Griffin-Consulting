@@ -1,0 +1,154 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:09.229
+Lesson 4. Calculate and communicate ROI.
+
+2
+00:00:09.679 --> 00:00:14.031
+With fully loaded costs and monetized benefits in hand, the math is simple.
+
+3
+00:00:14.481 --> 00:00:16.999
+The credibility comes from the steps before it.
+
+4
+00:00:17.449 --> 00:00:18.622
+The formulas.
+
+5
+00:00:19.072 --> 00:00:24.277
+Benefit-cost ratio (BCR) = program benefits ÷ program costs.
+
+6
+00:00:24.727 --> 00:00:31.447
+ROI (%) = (program benefits − program costs) ÷ program costs × 100.
+
+7
+00:00:31.897 --> 00:00:38.617
+Payback period = program costs ÷ monthly benefits (how many months until the program pays for itself).
+
+8
+00:00:39.067 --> 00:00:40.433
+A worked example.
+
+9
+00:00:40.883 --> 00:00:44.488
+A claims-processing course cost $60,000 fully loaded.
+
+10
+00:00:44.938 --> 00:00:54.346
+After isolating its effect, the team credits it with avoiding 1,500 errors a year at $80 each: $120,000 in annual benefits.
+
+11
+00:00:54.796 --> 00:01:02.647
+BCR: $120,000 ÷ $60,000 = 2.0 (two dollars back for every dollar spent).
+
+12
+00:01:03.097 --> 00:01:11.139
+ROI: ($120,000 − $60,000) ÷ $60,000 × 100 = 100%.
+
+13
+00:01:11.589 --> 00:01:16.389
+Payback: $60,000 ÷ $10,000 per month = 6 months.
+
+14
+00:01:16.839 --> 00:01:19.527
+Net present value for multi-year programs.
+
+15
+00:01:19.977 --> 00:01:23.369
+A dollar received next year is worth less than a dollar today.
+
+16
+00:01:23.819 --> 00:01:31.585
+When benefits arrive over several years, net present value (NPV) discounts each year's benefit back to today's dollars and subtracts the cost:
+
+17
+00:01:32.035 --> 00:01:40.696
+NPV = (benefit in year 1 ÷ (1 + r)) + (benefit in year 2 ÷ (1 + r)²) + ... − cost today.
+
+18
+00:01:41.146 --> 00:01:45.775
+r is the discount rate your finance office uses, often 3 to 7%.
+
+19
+00:01:46.225 --> 00:01:54.332
+Example: a $100,000 program produces $70,000 in benefits in each of the next two years, discounted at 5%.
+
+20
+00:01:54.782 --> 00:02:01.801
+Year 1: $70,000 ÷ 1.05 = $66,667.
+
+21
+00:02:02.251 --> 00:02:09.867
+Year 2: $70,000 ÷ 1.1025 = $63,492.
+
+22
+00:02:10.317 --> 00:02:21.581
+NPV = $66,667 + $63,492 − $100,000 = $30,159.
+
+23
+00:02:22.031 --> 00:02:28.495
+A positive NPV means the program is worth more than it costs, even after accounting for the timing of the money.
+
+24
+00:02:28.945 --> 00:02:30.395
+Stay conservative.
+
+25
+00:02:30.845 --> 00:02:36.200
+Use only first-year benefits for short programs unless there's strong evidence of longer effects.
+
+26
+00:02:36.650 --> 00:02:39.658
+Include all costs, even ones you'd rather leave out.
+
+27
+00:02:40.108 --> 00:02:43.031
+Use the most conservative estimate when you have several.
+
+28
+00:02:43.481 --> 00:02:45.891
+Don't claim benefits you can't isolate.
+
+29
+00:02:46.341 --> 00:02:48.688
+Conservative numbers survive scrutiny.
+
+30
+00:02:49.138 --> 00:02:52.253
+Inflated ones damage your credibility for the next study.
+
+31
+00:02:52.703 --> 00:02:54.644
+Present it so leaders can act.
+
+32
+00:02:55.094 --> 00:02:57.718
+Lead with the business result, then the ROI.
+
+33
+00:02:58.168 --> 00:03:00.835
+Show your method and assumptions on one page.
+
+34
+00:03:01.285 --> 00:03:04.207
+Include intangible benefits and lessons learned.
+
+35
+00:03:04.657 --> 00:03:08.220
+Recommend a decision: continue, expand, change or stop.
+
+36
+00:03:08.670 --> 00:03:09.523
+Try it.
+
+37
+00:03:09.973 --> 00:03:14.731
+Using your own numbers, calculate BCR, ROI and payback for one program.
+
+38
+00:03:15.181 --> 00:03:17.634
+Which assumption would a skeptic challenge first?
+
