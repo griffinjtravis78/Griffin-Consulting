@@ -1,0 +1,102 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:08.461
+Lesson 2. Total cost of ownership.
+
+2
+00:00:08.911 --> 00:00:10.597
+Price tags mislead.
+
+3
+00:00:11.047 --> 00:00:19.260
+A product with a low license fee can cost more over five years than one with a higher fee, and a "free" internal build can be the most expensive option of all.
+
+4
+00:00:19.710 --> 00:00:25.534
+Compare options on total cost of ownership (TCO) over the same period, usually three to five years.
+
+5
+00:00:25.984 --> 00:00:27.861
+Costs to include for buying.
+
+6
+00:00:28.311 --> 00:00:33.389
+Licenses or subscriptions, including expected price increases and per-user growth.
+
+7
+00:00:33.839 --> 00:00:38.681
+Implementation: configuration, data migration, integration with other systems.
+
+8
+00:00:39.131 --> 00:00:43.142
+Customization, if any, and the cost of keeping it working through upgrades.
+
+9
+00:00:43.592 --> 00:00:46.216
+Training and change management for every user.
+
+10
+00:00:46.666 --> 00:00:49.397
+Internal staff time to administer the product.
+
+11
+00:00:49.847 --> 00:00:53.879
+Exit costs: getting your data out and moving if the vendor changes or fails.
+
+12
+00:00:54.329 --> 00:00:56.163
+Costs to include for building.
+
+13
+00:00:56.613 --> 00:01:00.155
+Development: analysts, developers, testers, project management.
+
+14
+00:01:00.605 --> 00:01:04.295
+Infrastructure: hosting, databases, security tools, backups.
+
+15
+00:01:04.745 --> 00:01:07.860
+Maintenance: bug fixes, security patches, upgrades.
+
+16
+00:01:08.310 --> 00:01:14.518
+A common rule of thumb is that ongoing maintenance costs a significant share of the original build cost every year.
+
+17
+00:01:14.968 --> 00:01:18.637
+Staff continuity: the risk and cost if the people who built it leave.
+
+18
+00:01:19.087 --> 00:01:21.925
+Opportunity cost: what else that team could have built.
+
+19
+00:01:22.375 --> 00:01:24.103
+Make the comparison fair.
+
+20
+00:01:24.553 --> 00:01:27.347
+Use the same time horizon for every option.
+
+21
+00:01:27.797 --> 00:01:30.251
+Count your own people's time at loaded rates.
+
+22
+00:01:30.701 --> 00:01:35.181
+Include a contingency for build estimates; custom projects often overrun.
+
+23
+00:01:35.631 --> 00:01:39.833
+Show the costs by year, so leaders see both the up-front and ongoing commitment.
+
+24
+00:01:40.283 --> 00:01:41.137
+Try it.
+
+25
+00:01:41.587 --> 00:01:46.835
+List three costs for each option that wouldn't appear in a vendor quote or a developer's first estimate.
+

@@ -1,0 +1,90 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:07.928
+Lesson 8. Gantt charts.
+
+2
+00:00:08.378 --> 00:00:11.898
+The Gantt tab shows any sorted and filtered set of work on a timeline.
+
+3
+00:00:12.348 --> 00:00:13.777
+Choose what to chart.
+
+4
+00:00:14.227 --> 00:00:19.411
+Rows: ADDIE phases, curricula, requirements, work items, change impacts and change requests.
+
+5
+00:00:19.861 --> 00:00:24.491
+Group by owner, curriculum, phase, priority, status, schedule status or modality.
+
+6
+00:00:24.941 --> 00:00:27.693
+Group rows show a summary bar and total hours.
+
+7
+00:00:28.143 --> 00:00:33.988
+Sort by Go Live, projected start or finish, committed due date, slack, priority, owner, code or hours.
+
+8
+00:00:34.438 --> 00:00:38.833
+Color by schedule status, workflow status, priority, modality or owner.
+
+9
+00:00:39.283 --> 00:00:43.805
+Every color is also listed in a key, so meaning never depends on color alone.
+
+10
+00:00:44.255 --> 00:00:47.839
+Zoom by day, week, month or quarter, and choose how many weeks to show.
+
+11
+00:00:48.289 --> 00:00:49.676
+What the bars show.
+
+12
+00:00:50.126 --> 00:00:54.819
+The main bar is the projected schedule; a thin line inside it shows earned progress.
+
+13
+00:00:55.269 --> 00:01:00.112
+A due marker shows the committed due date, marked "late" in red if the projection passes it.
+
+14
+00:01:00.562 --> 00:01:04.573
+Baseline and actual bars can be turned on to compare plan with reality.
+
+15
+00:01:05.023 --> 00:01:07.604
+Diamonds are milestones such as Go Live.
+
+16
+00:01:08.054 --> 00:01:09.825
+Starter and saved views.
+
+17
+00:01:10.275 --> 00:01:18.765
+Use the starter views (Go Live Roadmap, Team Workload, Validation Pipeline, ADDIE Phase Plan and At-Risk Items) or set your own filters and select Save view.
+
+18
+00:01:19.215 --> 00:01:20.517
+Changing dates.
+
+19
+00:01:20.967 --> 00:01:23.527
+Dates on the Gantt never move by themselves.
+
+20
+00:01:23.977 --> 00:01:29.353
+To move one, propose a change on Schedule & Priorities so the impact is previewed and approved.
+
+21
+00:01:29.803 --> 00:01:30.656
+Try it.
+
+22
+00:01:31.106 --> 00:01:34.605
+Open the Team Workload starter view, then save a view of your own.
+
