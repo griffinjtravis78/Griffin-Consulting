@@ -1,8 +1,27 @@
 // Griffin Academy: shared client, auth guard and UI helpers
 import { createClient } from '../vendor/supabase.js';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261211a';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261219a';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+// If the session ends while a page is open (signed out in another tab, or the session
+// could not be refreshed), go back to sign-in instead of failing on the next request.
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_OUT' && !/\/(index|reset|catalog|legal)\.html$|\/academy\/?$/.test(window.location.pathname)) {
+    window.location.href = './index.html?e=expired';
+  }
+});
+
+// A current access token for calls outside the database client; refreshes once if needed.
+export async function accessToken() {
+  let { data: { session } } = await supabase.auth.getSession();
+  if (!session) ({ data: { session } } = await supabase.auth.refreshSession());
+  if (!session) {
+    window.location.href = './index.html?e=expired';
+    throw new Error('Your session has ended. Please sign in again.');
+  }
+  return session.access_token;
+}
 export const TERMS_VERSION = '2026-12-10';
 export const configured = !SUPABASE_URL.includes('YOUR-PROJECT-REF');
 
@@ -102,7 +121,12 @@ function requireTerms(profile) {
 // "- " bullets, "> " quotes and **bold**. Everything is escaped first.
 export function renderLessonBody(src) {
   const blocks = String(src ?? '').replace(/\r/g, '').split(/\n{2,}/);
-  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const inline = (t) => esc(t)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => {
+      const url = safeUrl(href.replace(/&amp;/g, '&'));
+      return url ? `<a class="underline" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>` : label;
+    });
   return blocks.map((b) => {
     const lines = b.split('\n').filter((l) => l.trim() !== '');
     if (!lines.length) return '';

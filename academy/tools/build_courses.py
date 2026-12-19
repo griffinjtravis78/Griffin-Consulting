@@ -90,7 +90,14 @@ def parse_scenario(src):
 
 
 def inline(t):
-    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(t))
+    """**bold** and [label](https://...) links; only http(s) links are kept."""
+    out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(t))
+    def link(m):
+        url = html.unescape(m.group(2))
+        if not re.match(r"^https?://", url):
+            return m.group(1)
+        return f'<a href="{html.escape(url)}" target="_blank" rel="noopener">{m.group(1)}</a>'
+    return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, out)
 
 
 def to_html(body):

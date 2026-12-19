@@ -24,7 +24,14 @@ Each module takes under an hour. Each one opens with a business problem you will
   (2, '0.2 Getting around the course', 'Every video has captions and a transcript. Every activity works with a keyboard alone and with screen readers. You can pause, replay and go at your own pace. There are no time limits, including on knowledge checks.
 
 ## Job aids
-Job aids are Excel, Word and PDF files you keep. The download list is in the course overview. You will use them throughout the course, and they are yours to reuse after you finish.
+Job aids are Excel, Word and PDF files you keep. Each lesson links the one it uses, and the full list is below. In the Excel files, yellow cells are for you to fill in; everything else calculates.
+
+- **Module 1:** [Coverage Checker (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/coverage-checker.xlsx), [Baseline Worksheet (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/baseline-worksheet.xlsx)
+- **Module 2:** [20-Point Accessible Hiring Audit (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/accessible-hiring-audit.pdf), [Audit workbook (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/accessible-hiring-audit.xlsx)
+- **Module 3:** [Four-State Partner Directory (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/partner-directory.pdf), [Partner Outreach Email Template (Word)](https://griffinconsult.solutions/academy/downloads/ihb-100/partner-outreach-email-template.docx), [CPA Handoff Sheet (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/cpa-handoff-sheet.pdf), [ROI Workbook (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/roi-workbook.xlsx)
+- **Module 4:** [Task Card Set (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/task-card-set.pdf), [Restructuring Planner (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/restructuring-planner.xlsx), [ADA-Informed Job Description Template (Word)](https://griffinconsult.solutions/academy/downloads/ihb-100/job-description-template.docx)
+- **Module 5:** [Job Ad Checklist (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/job-ad-checklist.pdf), [Interview Guide (Word)](https://griffinconsult.solutions/academy/downloads/ihb-100/interview-guide.docx), [Pre-Offer Questions Card (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/pre-offer-questions-card.pdf)
+- **Module 6:** [Interactive Process Checklist (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/interactive-process-checklist.pdf), [Plain-Language Procedure Template (Word)](https://griffinconsult.solutions/academy/downloads/ihb-100/procedure-template.docx), [Job Coach Agreement (Word)](https://griffinconsult.solutions/academy/downloads/ihb-100/job-coach-agreement.docx), [Change Plan (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/change-plan.xlsx), [30- and 90-Day Check-In Forms (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/check-in-forms.pdf), [Supervisor Pocket Guide (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/supervisor-pocket-guide.pdf)
 
 ## Need help?
 If anything in the course does not work for you, use the accessibility link at the bottom of any page to tell us. We respond within two business days and will provide an accessible alternative while we fix the problem.
@@ -69,7 +76,7 @@ In a national survey of employers conducted by the Job Accommodation Network fro
 Even a business with five employees may be covered. Count everyone on payroll, full- and part-time. Then confirm with your attorney, because the rules about who counts have details this course cannot settle for you.
 
 ## Try it
-Open the **Coverage Checker** job aid. Select your state, enter your headcount and note which laws likely apply.'),
+Open the [**Coverage Checker** (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/coverage-checker.xlsx). Select your state, enter your headcount and note which laws likely apply.'),
   (7, '1.3 Six words that run the whole course', 'These six terms come up in every module. Learn them once and the rest of the course gets easier.
 
 - **Disability:** a physical or mental impairment that substantially limits a major life activity, a record of one, or being treated as having one.
@@ -97,7 +104,7 @@ A 12-person café has steady turnover on the morning shift and a stable afternoo
 - **Average hourly wage** in that area.
 - **Days to fill:** how many days your last few openings stayed unfilled.
 
-The **Baseline Worksheet** turns these into an annual turnover rate and an estimated cost of vacancies. Keep the file. You will compare against it in Module 6.
+The [**Baseline Worksheet** (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/baseline-worksheet.xlsx) turns these into an annual turnover rate and an estimated cost of vacancies. Keep the file. You will compare against it in Module 6.
 
 > **Platform placeholder PH-1.5:** entering your baseline in the platform so later results compare automatically will appear here when the platform launches. Until then, use the Baseline Worksheet (Excel).
 
@@ -109,7 +116,7 @@ A clear baseline lets you show partners and your community that inclusive hiring
   (11, '2.1 How the readiness audit works', 'Qualified people may never apply, or may drop out partway, because of barriers you have never noticed: an online form that will not work with a screen reader, an interview room up a flight of stairs. This module finds them, and most cost nothing to fix.
 
 ## Three buckets
-Walk through your workplace and your hiring process as an applicant would. For each of the 20 points on the **20-Point Accessible Hiring Audit**, mark Yes, No or Not sure. Sort every No into one of three buckets:
+Walk through your workplace and your hiring process as an applicant would. For each of the 20 points on the **20-Point Accessible Hiring Audit** ([PDF](https://griffinconsult.solutions/academy/downloads/ihb-100/accessible-hiring-audit.pdf) or [Excel](https://griffinconsult.solutions/academy/downloads/ihb-100/accessible-hiring-audit.xlsx)), mark Yes, No or Not sure. Sort every No into one of three buckets:
 
 - **Fix now** at no cost.
 - **Fix soon** at low cost.
@@ -178,7 +185,7 @@ Each local board sets its own rate, hours and paperwork. This course gives you t
 - What records do you need from me, and how often?
 - When and how will I be reimbursed?
 
-Use the **Four-State Partner Directory** to find your local workforce board and American Job Center.'),
+Use the [**Four-State Partner Directory** (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/partner-directory.pdf) to find your local workforce board and American Job Center.'),
   (19, '3.3 Your partners in four states', 'Each state has a Vocational Rehabilitation agency with a business services team. Their job is to match employers with job seekers with disabilities. They can provide job coaches, training and help with accommodations, usually at no cost to you.
 
 ## Vocational Rehabilitation and workforce centers
@@ -194,7 +201,7 @@ If your VR office is slow to respond, use your backups:
 - Local chapters of The Arc and Goodwill.
 - The disability services office at your community college.
 
-Post your job with several partners at once. Contact details are in the Partner Directory job aid.'),
+Post your job with several partners at once. Contact details are in the [Partner Directory (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/partner-directory.pdf).'),
   (20, '3.4 Benefits counseling, and why you never ask', 'Some job seekers receive Social Security disability benefits or Medicaid that depend on their income. Earning more can change those benefits, so some people choose part-time hours or a gradual increase. That is financial planning, not a lack of commitment.
 
 ## Where candidates get advice
@@ -204,12 +211,12 @@ Free benefits counseling is available through the Social Security Ticket to Work
 - **Never ask** an applicant whether they receive government benefits.
 - Offer the hours the job needs, and let the candidate tell you what works for them.
 - If someone asks for fewer hours, treat it as a scheduling question about the job. Consider whether the work can be carved or shared (Module 4).'),
-  (21, '3.5 Running your numbers', 'Open the **ROI Workbook**. Enter your costs: the course fee, any accommodation spending, and the hours you and your supervisors spend on training and planning. Then enter only the benefits you can document: an On-the-Job Training reimbursement your board has confirmed, tax amounts your CPA has confirmed, and turnover savings measured against your baseline.
+  (21, '3.5 Running your numbers', 'Open the [**ROI Workbook** (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/roi-workbook.xlsx). Enter your costs: the course fee, any accommodation spending, and the hours you and your supervisors spend on training and planning. Then enter only the benefits you can document: an On-the-Job Training reimbursement your board has confirmed, tax amounts your CPA has confirmed, and turnover savings measured against your baseline.
 
 ## A conservative example
 A 15-person Missouri shop takes this course ($49.99), spends $300 on a workstation change and spends 6 hours of a $32-an-hour manager''s time ($192). Its local board approves an On-the-Job Training contract reimbursing 50 percent of an $18-an-hour wage for 500 hours ($4,500). Before any tax benefit or turnover savings, benefits are $4,500 and costs are $541.99: a first-year return of about 730 percent. If the board''s rate or hours differ, the workbook recalculates.
 
-Give the **CPA Handoff Sheet** to your bookkeeper or CPA.
+Give the [**CPA Handoff Sheet** (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/cpa-handoff-sheet.pdf) to your bookkeeper or CPA, and send your first partner email using the [Partner Outreach Email Template (Word)](https://griffinconsult.solutions/academy/downloads/ihb-100/partner-outreach-email-template.docx).
 
 > **Platform placeholder PH-3.1:** a walkthrough of the ROI and incentive calculator will appear here when the platform launches. Until then, use the ROI Workbook (Excel).
 
@@ -223,7 +230,7 @@ Every employer who calls VR gives a job seeker who is ready to work one more rea
   (23, '4.1 Determine: list every task', 'Your manager earns $32 an hour and spends hours a week filing and counting stock. Your floor lead is stretched thin. Tasks nobody owns, like digitizing invoices, keep slipping. The fix is not always another person with the same job description. It is a better job description.
 
 ## Build your task list
-- Start with the starter list for your industry in the **Task Card Set**: retail and café, warehouse and fulfillment, office and administration, light manufacturing, or hospitality. Each has 40 to 60 common tasks.
+- Start with the starter list for your industry in the [**Task Card Set** (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/task-card-set.pdf) or the [Restructuring Planner (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/restructuring-planner.xlsx): retail and café, warehouse and fulfillment, office and administration, light manufacturing, or hospitality. Each has 40 to 60 common tasks.
 - Cross off what you do not do and add what is missing.
 - Create an **unmet needs** list for work that keeps falling through the cracks: inventory audits, scanning old invoices, deep cleaning, social media posts.
 - Ask your staff what they do that is not in their job description. They will surprise you.
@@ -260,7 +267,7 @@ These views describe the work. Every role you build from them is open to every q
 - **Modify:** keep the task in the same role but change when or how it is done. Move inventory reconciliation from 7 a.m. to 1 p.m., or replace handwritten logs with a tablet checklist.
 
 ## Try it
-Use the sample café in the Restructuring Planner. Carve one role, then check that no one''s workload went up without a plan.
+Use the Sample cafe sheet in the [Restructuring Planner (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/restructuring-planner.xlsx). Carve one role, then check that no one''s workload went up without a plan.
 
 > **Platform placeholder PH-4.4:** drag-and-drop restructuring with automatic workload balance will appear here when the platform launches. Until then, use the Restructure tab of the Restructuring Planner.'),
   (27, '4.5 Write an ADA-informed job description', 'Your job description is your best record of what the job requires.
@@ -272,7 +279,7 @@ Use the sample café in the Restructuring Planner. Carve one role, then check th
 - Add a short **job features** summary: schedule, setting and pace.
 - **Date it and save it before you post.**
 
-This makes the description ADA-informed. It is not a legal guarantee, so have an attorney review your template when you can.
+Use the [ADA-Informed Job Description Template (Word)](https://griffinconsult.solutions/academy/downloads/ihb-100/job-description-template.docx). This makes the description ADA-informed. It is not a legal guarantee, so have an attorney review your template when you can.
 
 > **Platform placeholder PH-4.5:** exporting job descriptions and the dated essential-function record from the Studio will appear here when the platform launches. Until then, use the ADA-Informed Job Description Template and save a dated PDF copy.'),
   (28, '4.6 Estimate labor savings', 'If your $32-an-hour manager spends 10 hours a week on routine prep and a $16-an-hour role takes it over, the wage difference is $16 an hour, or $8,320 a year.
@@ -295,6 +302,8 @@ A role built around real tasks gives someone a fair chance to show their strengt
 - Never describe the kind of person you want. Describe the work.
 
 ## Three questions before you post
+The [Job Ad Checklist (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/job-ad-checklist.pdf) has the full list.
+
 - Is every requirement an essential function?
 - Is the role posted on mainstream channels?
 - Does anything describe a type of person rather than the work?
@@ -321,7 +330,9 @@ If an applicant asks for an accommodation for the interview, say yes to anything
 ## Example
 Allowed: "This job requires entering orders into the register during the lunch rush. Can you do that, with or without an accommodation?"
 
-Not allowed: "Do you have any health conditions we should know about?"'),
+Not allowed: "Do you have any health conditions we should know about?"
+
+Keep the [Pre-Offer Questions Card (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/pre-offer-questions-card.pdf) with you during interviews.'),
   (33, '5.4 Skills-based interviews', '## How to run one
 - Use the same core questions for everyone.
 - Offer the questions in advance to anyone who asks.
@@ -330,7 +341,7 @@ Not allowed: "Do you have any health conditions we should know about?"'),
 - Score every candidate on the same scale, tied to the essential functions, and write the scores down right after the interview.
 
 ## Try it
-Use the **Interview Guide** to build a 20-minute interview for the role you carved: three questions, one work sample and a scoring sheet.'),
+Use the [**Interview Guide** (Word)](https://griffinconsult.solutions/academy/downloads/ihb-100/interview-guide.docx) to build a 20-minute interview for the role you carved: three questions, one work sample and a scoring sheet.'),
   (34, '5.5 Making the offer', 'Pay is set by the tasks in the role and the local market, and it is the same for anyone who does that job.
 
 ## Put the offer in writing
@@ -355,7 +366,7 @@ An accommodation request does not need special words. "I''m having trouble with 
 - **Choose:** pick an option that works. You may choose between effective options, but consider the employee''s preference.
 - **Implement and follow up:** put it in place and check in after two weeks.
 
-Keep notes of each step with dates, using the **Interactive Process Checklist**.'),
+Keep notes of each step with dates, using the [**Interactive Process Checklist** (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/interactive-process-checklist.pdf).'),
   (38, '6.2 Plain-language procedures', 'Clear procedures help everyone, not just new hires.
 
 ## How to write one
@@ -366,7 +377,7 @@ Keep notes of each step with dates, using the **Interactive Process Checklist**.
 - Test it by asking someone new to follow it without help.
 
 ## Try it
-Use the **Plain-Language Procedure Template** to write the steps for opening the register.
+Use the [**Plain-Language Procedure Template** (Word)](https://griffinconsult.solutions/academy/downloads/ihb-100/procedure-template.docx) to write the steps for opening the register.
 
 > **Platform placeholder PH-6.1:** converting a role''s task cards into plain-language checklists and onboarding packets will appear here when the platform launches. Until then, use the Plain-Language Procedure Template.'),
   (39, '6.3 Working with a job coach', 'Vocational Rehabilitation may provide a job coach at no cost to you. The coach helps the new employee learn the job and then steps back as they gain confidence.
@@ -375,7 +386,7 @@ Use the **Plain-Language Procedure Template** to write the steps for opening the
 - **Your supervisor** directs the work, sets expectations and gives feedback, just as with any employee.
 - **The job coach** supports learning and steps back over time.
 
-Agree on this in writing at the start, with a check-in schedule and a plan for the coach to step back. Use the **Job Coach Agreement** job aid.'),
+Agree on this in writing at the start, with a check-in schedule and a plan for the coach to step back. Use the [**Job Coach Agreement** (Word)](https://griffinconsult.solutions/academy/downloads/ihb-100/job-coach-agreement.docx).'),
   (40, '6.4 Confidentiality', '## Where medical information goes
 Any medical information, such as a doctor''s note or accommodation paperwork, goes in a separate, locked or restricted file, never in the regular personnel folder. Share it only with people who need it to make the accommodation work. A supervisor may need to know about a schedule change, not why.
 
@@ -398,7 +409,7 @@ Then stop. Do not confirm or hint at any medical reason.'),
 Talk about tasks and schedules, never about anyone''s disability.
 
 ## Try it
-Complete the **Change Plan** workbook: who is affected, your communication calendar and your reinforcement dates.
+Complete the [**Change Plan** (Excel)](https://griffinconsult.solutions/academy/downloads/ihb-100/change-plan.xlsx): who is affected, your communication calendar and your reinforcement dates.
 
 > **Platform placeholder PH-6.2:** using the platform''s change-plan tracker and team pulse surveys will appear here when the platform launches. Until then, use the Change Plan workbook (Excel).'),
   (42, '6.6 Keeping it going', '## Check-ins and growth reviews
@@ -407,6 +418,8 @@ Complete the **Change Plan** workbook: who is affected, your communication calen
 - **6 and 12 months:** hold a growth review. What has the person mastered, what could they learn next, and what would a raise or promotion require?
 
 Use the same interactive process for current employees who acquire a disability or need a change. That is how you keep experienced people too.
+
+Use the [30- and 90-Day Check-In Forms (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/check-in-forms.pdf), and give your supervisors the [Supervisor Pocket Guide (PDF)](https://griffinconsult.solutions/academy/downloads/ihb-100/supervisor-pocket-guide.pdf).
 
 > **Platform placeholder PH-6.3:** automated 30-, 90-day and 6- and 12-month check-ins compared to your baseline will appear here when the platform launches. Until then, use the Check-In Forms; Griffin Consulting will send reminders by email.
 

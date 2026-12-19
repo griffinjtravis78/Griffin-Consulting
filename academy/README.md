@@ -48,6 +48,7 @@ Q: Your question?                Narration text.
 ## Content
 
 - `content/<bundle>/*.md`: course source. `python3 tools/build_courses.py` builds SCORM 1.2 packages (`dist/scorm/*.zip`, usable in any LMS) and seed SQL (`supabase/seed/*.sql`).
+- `tools/job_aids/build.sh`: rebuilds the IHB-100 job aids (Word, tagged PDF and Excel) into `downloads/ihb-100/`, which lessons link to. Lesson text supports `[label](https://...)` links.
 - `tools/intro.py`: the 5.6-second opener (`media/intro.mp4`): emblem flight, wings, roar, name and motto. Put real sound effects at `media/sfx/wings.mp3` and `media/sfx/roar.mp3` to replace the synthesized ones.
 - `tools/narrate.py`: interim narrated videos (opener + instructor photo + synthetic voice "Liam" + WebVTT captions) into `media/`.
 - SCORM uploads: in the Console, add a lesson of type SCORM and upload the .zip (Articulate, eXeLearning, iSpring, etc.). The browser unpacks it into storage; `scorm-sw.js` serves it from this site so it can talk to the SCORM 1.2/2004 API.
