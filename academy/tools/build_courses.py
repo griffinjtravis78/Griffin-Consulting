@@ -30,7 +30,9 @@ def parse(md_path):
 
 
 def reading(lessons):
-    return [l for l in lessons if l["kind"] == "lesson"]
+    """Reading lessons, each tagged with its position in the full course ("n"), so
+    knowledge checks can sit between lessons without two lessons sharing a number."""
+    return [dict(l, n=i) for i, l in enumerate(lessons, 1) if l["kind"] == "lesson"]
 
 
 def parse_quiz(src):
@@ -290,7 +292,7 @@ with c as (
 )
 insert into public.lessons (course_id, lesson_number, title, lesson_type, body)
 select c.id, v.n, v.t, 'text', v.b from c, (values
-""" + ",\n".join(f"  ({i + 1}, {sql_str(l['title'])}, {sql_str(l['body'])})" for i, l in enumerate(lessons)) + "\n) as v(n, t, b);")
+""" + ",\n".join(f"  ({l['n']}, {sql_str(l['title'])}, {sql_str(l['body'])})" for l in lessons) + "\n) as v(n, t, b);")
     out.append("commit;")
     return "\n".join(out) + "\n"
 
