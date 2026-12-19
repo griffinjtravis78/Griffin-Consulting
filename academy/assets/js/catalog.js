@@ -1,4 +1,4 @@
-import { supabase, esc, safeUrl, toast, TERMS_VERSION } from './app.js?v=20261211a';
+import { supabase, esc, safeUrl, toast, TERMS_VERSION } from './app.js?v=20261219a';
 
 const price = (c) => (c.price_cents > 0 ? `$${(c.price_cents / 100).toFixed(2)}` : 'Free');
 

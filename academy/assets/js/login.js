@@ -1,4 +1,4 @@
-import { supabase, configured, toast } from './app.js?v=20261211a';
+import { supabase, configured, toast } from './app.js?v=20261219a';
 
 const err = document.getElementById('login-error');
 const showErr = (m) => { err.textContent = m; err.classList.remove('hidden'); };
@@ -7,6 +7,7 @@ if (!configured) document.getElementById('config-warning').classList.remove('hid
 const reason = new URLSearchParams(location.search).get('e');
 if (reason === 'inactive') showErr('Your account is not active. Please contact your training administrator.');
 if (reason === 'noprofile') showErr('Your account is not set up yet. Please contact your training administrator.');
+if (reason === 'expired') showErr('Your session ended (you may have signed out in another tab). Please sign in again.');
 
 async function routeSignedIn(userId) {
   const { data: p } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle();

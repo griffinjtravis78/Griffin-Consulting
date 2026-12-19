@@ -30,7 +30,9 @@ def parse(md_path):
 
 
 def reading(lessons):
-    return [l for l in lessons if l["kind"] == "lesson"]
+    """Reading lessons, each tagged with its position in the full course ("n"), so
+    knowledge checks can sit between lessons without two lessons sharing a number."""
+    return [dict(l, n=i) for i, l in enumerate(lessons, 1) if l["kind"] == "lesson"]
 
 
 def parse_quiz(src):
@@ -88,7 +90,14 @@ def parse_scenario(src):
 
 
 def inline(t):
-    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(t))
+    """**bold** and [label](https://...) links; only http(s) links are kept."""
+    out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(t))
+    def link(m):
+        url = html.unescape(m.group(2))
+        if not re.match(r"^https?://", url):
+            return m.group(1)
+        return f'<a href="{html.escape(url)}" target="_blank" rel="noopener">{m.group(1)}</a>'
+    return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, out)
 
 
 def to_html(body):
@@ -290,7 +299,7 @@ with c as (
 )
 insert into public.lessons (course_id, lesson_number, title, lesson_type, body)
 select c.id, v.n, v.t, 'text', v.b from c, (values
-""" + ",\n".join(f"  ({i + 1}, {sql_str(l['title'])}, {sql_str(l['body'])})" for i, l in enumerate(lessons)) + "\n) as v(n, t, b);")
+""" + ",\n".join(f"  ({l['n']}, {sql_str(l['title'])}, {sql_str(l['body'])})" for l in lessons) + "\n) as v(n, t, b);")
     out.append("commit;")
     return "\n".join(out) + "\n"
 

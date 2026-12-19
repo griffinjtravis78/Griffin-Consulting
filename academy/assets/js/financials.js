@@ -1,5 +1,5 @@
 // Griffin Academy: financials (super admin) and invoice viewing (organization admins)
-import { supabase, esc, toast } from './app.js?v=20261211a';
+import { supabase, esc, toast } from './app.js?v=20261219a';
 
 const usd = (c) => (Number(c || 0) / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

@@ -1,4 +1,4 @@
-import { supabase, toast } from './app.js?v=20261211a';
+import { supabase, toast } from './app.js?v=20261219a';
 document.getElementById('reset-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const a = document.getElementById('new-pass').value, b = document.getElementById('new-pass2').value;

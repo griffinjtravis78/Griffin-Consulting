@@ -1,9 +1,9 @@
 // Griffin Academy: administration (tenant admins and the super admin)
-import { supabase, checkAuth, signOut, esc, safeUrl, toast } from './app.js?v=20261211a';
-import { SUPABASE_URL } from './config.js?v=20261211a';
-import { uploadScormZip } from './scorm.js?v=20261211a';
-import { renderFinancials } from './financials.js?v=20261211a';
-import { parseQuiz, parseScenario } from './game.js?v=20261211a';
+import { supabase, checkAuth, signOut, esc, safeUrl, toast, accessToken } from './app.js?v=20261219a';
+import { SUPABASE_URL } from './config.js?v=20261219a';
+import { uploadScormZip } from './scorm.js?v=20261219a';
+import { renderFinancials } from './financials.js?v=20261219a';
+import { parseQuiz, parseScenario } from './game.js?v=20261219a';
 
 let me = null;
 let isSuper = false;
@@ -281,10 +281,10 @@ async function addLesson(e) {
 
 // ------------------------------------------------------------ provisioning (Edge Function)
 async function provision(body) {
-  const { data: { session } } = await supabase.auth.getSession();
+  const token = await accessToken();
   const res = await fetch(`${SUPABASE_URL}/functions/v1/provision-user`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
   });
   const out = await res.json().catch(() => ({}));
