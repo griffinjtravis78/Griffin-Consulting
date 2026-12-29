@@ -1,6 +1,6 @@
 // Griffin Academy: shared client, auth guard and UI helpers
 import { createClient } from '../vendor/supabase.js';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261219a';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261229a';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
@@ -81,7 +81,19 @@ export async function checkAuth(requiredRole = 'student') {
   const isAdmin = profile.role === 'admin' || profile.role === 'super_admin';
   if (requiredRole === 'admin' && !isAdmin) { window.location.href = './student.html'; return null; }
   if (profile.terms_version !== TERMS_VERSION) await requireTerms(profile);
+  showWorkspaceLink(profile.id);
   return profile;
+}
+
+// Griffin Consulting employees get a link to the Workspace (CRM) beside Sign out. For everyone else the
+// database returns nothing here, and it refuses them in the Workspace itself.
+async function showWorkspaceLink(userId) {
+  const { data } = await supabase.from('crm_staff').select('user_id').eq('user_id', userId).eq('active', true);
+  const out = document.getElementById('signout');
+  if (!data?.length || !out || document.getElementById('workspace-link')) return;
+  const a = document.createElement('a');
+  a.id = 'workspace-link'; a.href = '../workspace/'; a.className = 'ga-btn ga-btn-gold'; a.textContent = 'Workspace';
+  out.before(a);
 }
 
 // Clickwrap: everyone accepts the current Terms before using the platform.

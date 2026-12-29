@@ -1,9 +1,10 @@
 // Griffin Academy: administration (tenant admins and the super admin)
-import { supabase, checkAuth, signOut, esc, safeUrl, toast, accessToken } from './app.js?v=20261219a';
-import { SUPABASE_URL } from './config.js?v=20261219a';
-import { uploadScormZip } from './scorm.js?v=20261219a';
-import { renderFinancials } from './financials.js?v=20261219a';
-import { parseQuiz, parseScenario } from './game.js?v=20261219a';
+import { supabase, checkAuth, signOut, esc, safeUrl, toast, accessToken } from './app.js?v=20261229a';
+import { SUPABASE_URL } from './config.js?v=20261229a';
+import { uploadScormZip } from './scorm.js?v=20261229a';
+import { renderFinancials } from './financials.js?v=20261229a';
+import { renderWorkspace } from './workspace-access.js?v=20261229a';
+import { parseQuiz, parseScenario } from './game.js?v=20261229a';
 
 let me = null;
 let isSuper = false;
@@ -38,8 +39,8 @@ document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click
 
 function showTab(name) {
   document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === name)));
-  ['courses', 'learners', 'admins', 'reports', 'codes', 'tenants', 'financials'].forEach((t) => $(`panel-${t}`).classList.toggle('hidden', t !== name));
-  ({ courses: renderCourses, learners: renderLearners, admins: renderAdmins, reports: renderReports, codes: renderCodes, tenants: renderTenants, financials: () => renderFinancials($('panel-financials'), { tenants, courses, isSuper }) })[name]?.();
+  ['courses', 'learners', 'admins', 'reports', 'codes', 'tenants', 'workspace', 'financials'].forEach((t) => $(`panel-${t}`).classList.toggle('hidden', t !== name));
+  ({ courses: renderCourses, learners: renderLearners, admins: renderAdmins, reports: renderReports, codes: renderCodes, tenants: renderTenants, workspace: () => renderWorkspace($('panel-workspace')), financials: () => renderFinancials($('panel-financials'), { tenants, courses, isSuper }) })[name]?.();
 }
 
 async function loadTenants() {

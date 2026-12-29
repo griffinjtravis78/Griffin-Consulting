@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="./assets/img/favicon.png">
 <link rel="apple-touch-icon" href="./assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="./assets/css/tailwind.css?v=20261219a">
-<link rel="stylesheet" href="./assets/css/academy.css?v=20261219a">
-<script src="./assets/js/consent.js?v=20261219a" defer></script>
+<link rel="stylesheet" href="./assets/css/tailwind.css?v=20261229a">
+<link rel="stylesheet" href="./assets/css/academy.css?v=20261229a">
+<script src="./assets/js/consent.js?v=20261229a" defer></script>
 <title>Company Console · Griffin Academy</title>
-<script type="module" src="./assets/js/admin.js?v=20261219a"></script>
+<script type="module" src="./assets/js/admin.js?v=20261229a"></script>
 </head>
 <body class="min-h-screen flex flex-col">
 <a href="#main" class="sr-only focus:not-sr-only">Skip to content</a>
@@ -33,6 +33,7 @@
     <button class="ga-tab" data-tab="reports" aria-pressed="false">Compliance reports</button>
     <button class="ga-tab hidden" data-tab="codes" data-super aria-pressed="false">Access codes</button>
     <button class="ga-tab hidden" data-tab="tenants" data-super aria-pressed="false">Organizations</button>
+    <button class="ga-tab hidden" data-tab="workspace" data-super aria-pressed="false">Workspace access</button>
     <button class="ga-tab" data-tab="financials" id="tab-financials" aria-pressed="false">Invoices</button>
   </nav>
 </header>
@@ -50,6 +51,7 @@
   <section id="panel-reports" class="hidden"></section>
   <section id="panel-codes" class="hidden"></section>
   <section id="panel-tenants" class="hidden"></section>
+  <section id="panel-workspace" class="hidden"></section>
   <section id="panel-financials" class="hidden"></section>
 </main>
 <footer class="border-t border-[#2E2A22] px-6 py-5 text-center text-xs text-[#B9AE90] space-y-2">
