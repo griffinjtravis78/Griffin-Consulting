@@ -29,7 +29,8 @@ export const api = {
     const staff = ok(await db.from('crm_staff').select('*').order('name'));
     const user = await this.user();
     if (!staff.some((s) => s.user_id === user?.id && s.active)) return { staff: [] };   // signed in, but not on the staff list
-    const [companies, contacts, links, outbox, leads, mailboxes, recent, rates, proposals, plines, deliverables, invoices, ilines, payments, events, access] = await Promise.all([
+    const [companies, contacts, links, outbox, leads, mailboxes, recent, rates, proposals, plines, deliverables, invoices, ilines, payments, events, access,
+      engagements, steps, forms, items, time, snapshots] = await Promise.all([
       all('crm_companies', 'name'), all('crm_contacts', 'first_name'), all('crm_affiliations', 'created_at'),
       db.from('crm_outbox').select('*').neq('status', 'sent').order('created_at', { ascending: false }).then(ok),
       db.from('crm_web_leads').select('*').eq('status', 'new').order('received_at', { ascending: false }).then(ok),
@@ -39,8 +40,10 @@ export const api = {
       all('crm_proposals', 'created_at'), all('crm_proposal_lines', 'sort'), all('crm_deliverables', 'created_at'),
       all('crm_invoices', 'created_at'), all('crm_invoice_lines', 'sort'), all('crm_payments', 'created_at'),
       all('crm_doc_events', 'at'), all('crm_portal_access', 'created_at'),
+      all('crm_engagements', 'created_at'), all('crm_eng_steps', 'sort'), all('crm_eng_forms', 'code'), all('crm_eng_items', 'sort'), all('crm_eng_time', 'worked_on'),
+      db.from('crm_eng_snapshots').select('id, engagement_id, label, taken_at, taken_by, data').order('taken_at').then(ok),
     ]);
-    return { staff, companies, contacts, links, outbox, leads, mailboxes, recent, rates, proposals, plines, deliverables, invoices, ilines, payments, events, access };
+    return { staff, companies, contacts, links, outbox, leads, mailboxes, recent, rates, proposals, plines, deliverables, invoices, ilines, payments, events, access, engagements, steps, forms, items, time, snapshots };
   },
   async timeline(kind, id, limit) {
     return ok(await db.from('crm_activities').select('*').eq(kind === 'company' ? 'company_id' : 'contact_id', id)
@@ -57,6 +60,7 @@ export const api = {
     return rows[0];
   },
   async remove(table, col, id) { ok(await db.from(table).delete().eq(col, id)); },
+  async formVersions(formId) { return ok(await db.from('crm_eng_form_versions').select('*').eq('form_id', formId).order('version', { ascending: false })); },
   async rpc(fn, args) { return ok(await db.rpc(fn, args)); },
   async mailboxKey() { return ok(await db.rpc('crm_new_mailbox_key')); },
 

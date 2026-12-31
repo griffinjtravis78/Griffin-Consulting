@@ -3,6 +3,9 @@
 import { createClient } from '../academy/assets/vendor/supabase.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../academy/assets/js/config.js';
 import { esc, money, day, when, pver, qtyText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet, GC } from '../workspace/print.js?v=4';
+import { TEMPLATES, formSheet } from '../workspace/templates.js?v=1';
+import { gantt, ganttKey, hbars } from '../workspace/charts.js?v=1';
+import { ITEM_KINDS, PHASE_NAMES, stepLate, itemLate } from '../workspace/engage-core.js?v=1';
 
 const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
@@ -65,7 +68,7 @@ function history(id) {
 }
 
 // ---------------------------------------------------------------- pages
-const route = () => { const h = location.hash.slice(1) || 'home'; const m = /^(proposal|deliverable|invoice)-(.+)$/.exec(h); return m ? { page: m[1], id: m[2] } : { page: h }; };
+const route = () => { const h = location.hash.slice(1) || 'home'; const m = /^(proposal|deliverable|invoice|project)-(.+)$/.exec(h); return m ? { page: m[1], id: m[2] } : { page: h }; };
 const PAGES = {
   home() {
     const sign = D.proposals.filter((p) => p.status === 'Sent');
@@ -74,6 +77,7 @@ const PAGES = {
     const needs = [
       ...sign.map((p) => `<div class="item"><div><a href="#proposal-${p.id}"><b>Review and sign ${esc(pver(p))}</b></a><p class="small mute">${esc(p.title)}, ${money(p.total)}. ${p.valid_until < today() ? '<span class="late">Expired</span>' : `Valid until ${esc(day(p.valid_until))}`}</p></div>${pill('Waiting for you')}</div>`),
       ...review.map((d) => `<div class="item"><div><a href="#deliverable-${d.id}"><b>Review ${esc(d.number)} v${esc(d.version)}: ${esc(d.title)}</b></a><p class="small mute">Please respond by ${esc(day(d.review_due))}. With no response it is accepted on ${esc(day(d.deemed_accepted_on))}.</p></div>${pill('Waiting for you')}</div>`),
+      ...(D.engagements || []).flatMap((e) => e.steps.filter((s) => s.kind === 'gate' && s.gate_state === 'Submitted').map((g) => `<div class="item"><div><a href="#project-${e.id}"><b>Approve ${esc(g.title.split(':')[0])} for ${esc(e.title)}</b></a><p class="small mute">${esc(cap(g.title.split(':').slice(1).join(':').trim()))}. Sent ${esc(when(g.gate_submitted_at))}.</p></div>${pill('Waiting for you')}</div>`)),
       ...due.map((i) => `<div class="item"><div><a href="#invoice-${i.id}"><b>Invoice ${esc(i.number)}</b></a><p class="small mute">${money(i.balance)} due ${esc(day(i.due_date))}</p></div>${pill(overdue(i) ? 'Overdue' : 'Due')}</div>`),
     ];
     const tracks = D.proposals.filter((p) => ['Sent', 'Accepted'].includes(p.status)).map((p) => {
@@ -87,7 +91,23 @@ const PAGES = {
     });
     return `<div class="head"><h1>Welcome, ${esc(D.name.split(' ')[0])}</h1></div>
       <section class="card"><h2>Needs your attention</h2>${needs.join('') || '<p class="empty">Nothing is waiting for you right now.</p>'}</section>
+      ${(D.engagements || []).length ? `<h2 style="margin:22px 0 10px">Projects in progress</h2><div class="stack">${D.engagements.map(projCard).join('')}</div>` : ''}
       <h2 style="margin:22px 0 10px">Your engagements</h2><div class="stack">${tracks.join('') || '<p class="mute">No engagements yet.</p>'}</div>`;
+  },
+  projects: () => `<div class="head"><h1>Projects</h1></div><div class="stack">${(D.engagements || []).map(projCard).join('') || '<p class="empty">No projects yet. A project starts when you sign a proposal.</p>'}</div>`,
+  project(id) {
+    const e = (D.engagements || []).find((x) => x.id === id); if (!e) return missing();
+    const tab = ptab[id] || 'sched', gate = e.steps.find((s) => s.kind === 'gate' && s.gate_state === 'Submitted');
+    return `${back('projects', 'Projects')}<div class="head"><h1>${esc(e.title)}</h1><span class="pill">${esc(e.number)}</span>${pill(e.status)}</div>${projCard(e, true)}
+      ${gate ? `<section class="card stack" style="border-color:var(--gold)"><h2>Your approval: ${esc(gate.title.split(':')[0])}</h2><p>${esc(cap(gate.title.split(':').slice(1).join(':').trim()))}.</p>${gate.gate_note ? `<p class="mute">Note from Griffin Consulting: ${esc(gate.gate_note)}</p>` : ''}
+        <p class="small mute">Review the documents for this phase under Documents. Approving locks them as the agreed version and opens the next phase.</p>
+        <form class="stack" data-gate="${gate.id}"><fieldset class="choice" style="border:0;padding:0;margin:0"><legend class="small mute">Decision</legend>
+          <label><input type="radio" name="dec" value="approve" required> <span><b>Approve</b><br><span class="small mute">The phase is complete and the next phase can start.</span></span></label>
+          <label><input type="radio" name="dec" value="changes"> <span><b>Request changes</b><br><span class="small mute">Griffin Consulting makes the changes and sends it again.</span></span></label></fieldset>
+          <label>Comments<textarea name="note" rows="4" placeholder="Required when you request changes."></textarea></label>
+          <div class="row"><button class="btn gold">Submit my decision</button><span class="small mute">Recorded as ${esc(D.name)}, ${esc(day(today()))}.</span></div></form></section>` : ''}
+      <div class="tabs">${[['sched', 'Schedule'], ['check', 'Checklist'], ['docs', 'Documents'], ['work', 'Communications and materials'], ['hist', 'History']].map(([k, l]) => `<button data-ptab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
+      ${{ sched: projSched, check: projCheck, docs: projDocs, work: projWork, hist: projHist }[tab](e)}`;
   },
   proposals: () => list('Proposals', D.proposals, ['Number', 'Title', 'Total', 'Status'], (p) => [`<a href="#proposal-${p.id}"><b>${esc(pver(p))}</b></a>`, `<a href="#proposal-${p.id}">${esc(p.title)}</a>`, money(p.total), pill(p.status === 'Sent' ? 'Waiting for you' : p.status)]),
   deliverables: () => list('Deliverables', D.deliverables, ['Number', 'Title', 'Review', 'Status'], (d) => [`<a href="#deliverable-${d.id}"><b>${esc(d.number)} v${esc(d.version)}</b></a>`, `<a href="#deliverable-${d.id}">${esc(d.title)}</a>`,
@@ -106,6 +126,7 @@ const PAGES = {
     <ol><li><b>Proposals.</b> Review a proposal, then sign it here or tell us why it does not fit. You can add your purchase order number when you sign or later.</li>
       <li><b>Deliverables.</b> When we submit a deliverable you have ${'5'} business days to review it. Accept it, accept it with minor changes, or ask us to revise and resubmit, with your comments. If we do not hear back within 10 business days it counts as accepted. Every version and decision is kept in its review history.</li>
       <li><b>Invoices.</b> See what is due, print a copy, and tell us when you have sent a payment. Your balance updates once we receive it.</li>
+      <li><b>Projects.</b> Follow each project's progress, schedule and approved documents. Each phase ends with a gate: when we send one, review the phase's documents and approve it or request changes. Approval locks those documents as the agreed version and opens the next phase.</li>
       <li><b>Files.</b> Send purchase orders, signed contracts, source material and vendor forms securely.</li></ol>
     <p>Questions? Call ${GC.phone} or reply to your Griffin Consulting contact. ${GC.street}, ${GC.city}.</p></section>`,
   proposal(id) {
@@ -143,6 +164,50 @@ const PAGES = {
       <div class="paper"><article class="sheet">${invoiceHtml(i, i.lines, clientOf(i), p ? pver(p) : '')}</article></div>${history(id)}`;
   },
 };
+// ---------------------------------------------------------------- projects (engagements)
+const ptab = {};
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+function progress(e) {
+  const work = e.steps.filter((s) => s.kind !== 'ongoing' && s.status !== 'Not applicable'), done = work.filter((s) => s.status === 'Done').length;
+  const late = work.filter((s) => stepLate(s, today())), next = e.steps.find((s) => s.kind === 'gate' && s.gate_state !== 'Approved');
+  const end = work.map((s) => s.plan_end).filter(Boolean).sort().at(-1);
+  return { pct: work.length ? Math.round(done / work.length * 100) : 0, done, total: work.length, late, next, end };
+}
+function projCard(e, full) {
+  const x = progress(e);
+  return `<div class="card stack">${full ? '' : `<div class="row"><a href="#project-${e.id}"><b>${esc(e.title)}</b></a><span class="small mute">${esc(e.number)}</span></div>`}
+    <div class="steps" role="list">${PHASE_NAMES.map((n, i) => `<span role="listitem" class="${i < e.phase || e.status === 'Closed' ? 'done' : i === e.phase ? 'now' : ''}">${i < e.phase || e.status === 'Closed' ? '&#10003; ' : ''}${esc(n)}</span>`).join('')}</div>
+    <div class="stages" style="margin:0"><span class="stat"><b>${x.pct}%</b><span>Complete (${x.done} of ${x.total} steps)</span></span><span class="stat"><b>${x.end ? esc(day(x.end)) : '–'}</b><span>Planned finish</span></span>
+      <span class="stat"><b>${x.next ? esc(x.next.title.split(':')[0]) : 'All approved'}</b><span>${x.next ? `Next gate, planned ${esc(day(x.next.plan_end))}` : 'Gates'}</span></span><span class="stat"><b${x.late.length ? ' class="late"' : ''}>${x.late.length}</b><span>Steps past their planned date</span></span></div></div>`;
+}
+const stPill = (s, late) => `<span class="pill${late || s === 'Blocked' ? ' bad' : ['Done', 'Sent', 'Published', 'Held', 'Closed', 'Approved'].includes(s) ? ' ok' : ''}">${esc(late ? `${s}, late` : s)}</span>`;
+function projSched(e) {
+  const rows = [];
+  PHASE_NAMES.forEach((n, p) => {
+    const ps = e.steps.filter((s) => s.phase === p && s.kind !== 'ongoing'), d = ps.filter((s) => s.plan_start && s.plan_end);
+    if (!ps.length) return;
+    rows.push({ label: `${p}. ${n}`, kind: 'phase', start: d.map((s) => s.plan_start).sort()[0], end: d.map((s) => s.plan_end).sort().at(-1) });
+    ps.forEach((s) => rows.push({ label: s.title, kind: s.kind, start: s.kind === 'gate' ? s.plan_end : s.plan_start, end: s.plan_end, base_end: s.base_end, status: s.status, late: stepLate(s, today()) }));
+  });
+  return `<section class="card">${ganttKey()}${gantt(rows, { today: today(), label: 'Project schedule' })}</section>`;
+}
+function projCheck(e) {
+  return PHASE_NAMES.map((n, p) => { const ps = e.steps.filter((s) => s.phase === p && s.kind !== 'ongoing'); return ps.length ? `<section class="card table" style="margin-bottom:12px"><div style="padding:12px 14px"><h2>${p}. ${esc(n)}</h2></div><table><thead><tr><th>Step</th><th>Planned</th><th>Status</th><th>Your contact</th></tr></thead><tbody>
+    ${ps.map((s) => `<tr><td>${s.kind === 'gate' ? '<b>' : ''}${esc(s.title)}${s.kind === 'gate' ? '</b>' : ''}${s.gate_state === 'Approved' ? `<br><span class="small mute">Approved by ${esc(s.gate_by_name)}, ${esc(when(s.gate_at))}</span>` : ''}</td><td class="small">${s.plan_start && s.kind !== 'gate' ? `${esc(day(s.plan_start))} to ` : ''}${s.plan_end ? esc(day(s.plan_end)) : ''}</td><td>${stPill(s.kind === 'gate' && s.gate_state ? s.gate_state : s.status, stepLate(s, today()))}</td><td class="small">${esc(s.client_owner || '')}</td></tr>`).join('')}</tbody></table></section>` : ''; }).join('');
+}
+function projDocs(e) {
+  const forms = e.forms.filter((f) => TEMPLATES[f.code]);
+  return forms.length ? forms.map((f) => `<details class="card" style="margin-bottom:10px"><summary>${esc(f.code)}. ${esc(TEMPLATES[f.code].title)} <span class="small mute">${f.approved ? `approved version ${f.approved.version}, ${esc(f.approved.gate || '')}, ${esc(when(f.approved.at))} by ${esc(f.approved.by || '')}` : 'draft, not yet approved'}</span></summary>
+    <div class="paper"><div class="sheet">${formSheet(f.code, f.approved && f.locked ? f.approved.data : f.data)}</div></div>${f.approved && !f.locked ? '<p class="small mute" style="margin-top:8px">A new version is being prepared and will come to you at the next gate.</p>' : ''}</details>`).join('') : '<p class="empty">No documents shared yet.</p>';
+}
+function projWork(e) {
+  const by = (k) => e.items.filter((i) => i.kind === k);
+  const row = (i) => `<tr><td><b>${esc(i.title)}</b>${i.details?.audience ? `<br><span class="small mute">${esc(i.details.audience)}${i.details.channel ? `, ${esc(i.details.channel)}` : ''}</span>` : ''}${i.details?.material_type ? `<br><span class="small mute">${esc(i.details.material_type)}</span>` : ''}</td><td class="small">${i.plan_end ? esc(day(i.plan_end)) : '–'}</td><td>${stPill(i.status, itemLate(i, today()))}</td></tr>`;
+  return ['communication', 'material', 'session', 'survey'].map((k) => by(k).length ? `<section class="card table" style="margin-bottom:12px"><div style="padding:12px 14px"><h2>${ITEM_KINDS[k].plural}</h2></div><table><thead><tr><th>Title</th><th>${esc(ITEM_KINDS[k].when)}</th><th>Status</th></tr></thead><tbody>${by(k).map(row).join('')}</tbody></table></section>` : '').join('') || '<p class="empty">Nothing shared yet.</p>';
+}
+function projHist(e) {
+  return `<section class="card"><h2>Approval history</h2><div class="hist">${e.events.map((x) => `<div class="ev by-${x.side}"><div><span class="evside">${x.side === 'client' ? 'Your organization' : 'Griffin Consulting'}</span><br><span class="small mute">${esc(when(x.at))}</span></div><div><b>${esc(x.event)}</b> <span class="small mute">by ${esc(x.by_name || '')}</span>${x.note ? `<p style="white-space:pre-wrap">${esc(x.note)}</p>` : ''}</div></div>`).join('') || '<p class="mute">Nothing yet.</p>'}</div></section>`;
+}
 const back = (h, l) => `<p class="small mute" style="margin-bottom:4px"><a href="#${h}">${l}</a></p>`;
 const missing = () => '<p class="empty">That record is not available. It may have been withdrawn or revised.</p>';
 function list(title, rows, heads, cells) {
@@ -151,9 +216,10 @@ function list(title, rows, heads, cells) {
 
 // ---------------------------------------------------------------- drawing
 function render() {
-  const { page, id } = route(), fn = PAGES[page] || PAGES.home, cur = { proposal: 'proposals', deliverable: 'deliverables', invoice: 'invoices' }[page] || page;
-  const waiting = D.proposals.filter((p) => p.status === 'Sent').length + D.deliverables.filter((d) => d.status === 'Submitted').length;
-  const nav = [['home', 'Home', waiting], ['proposals', 'Proposals'], ['deliverables', 'Deliverables'], ['invoices', 'Invoices'], ['files', 'Files'], ['help', 'Help']];
+  const { page, id } = route(), fn = PAGES[page] || PAGES.home, cur = { proposal: 'proposals', deliverable: 'deliverables', invoice: 'invoices', project: 'projects' }[page] || page;
+  const gates = (D.engagements || []).reduce((a, e) => a + e.steps.filter((s) => s.kind === 'gate' && s.gate_state === 'Submitted').length, 0);
+  const waiting = D.proposals.filter((p) => p.status === 'Sent').length + D.deliverables.filter((d) => d.status === 'Submitted').length + gates;
+  const nav = [['home', 'Home', waiting], ['projects', 'Projects', gates], ['proposals', 'Proposals'], ['deliverables', 'Deliverables'], ['invoices', 'Invoices'], ['files', 'Files'], ['help', 'Help']];
   $('#app').innerHTML = `<div class="shell"><aside class="side"><a class="brand" href="#home"><img src="../workspace/assets/emblem.jpg" alt=""><div><b>Griffin Consulting</b><span>Client portal</span></div></a>
     ${D.companies.length > 1 ? `<label class="small" style="padding:0 6px 10px">Organization<select data-company>${options(D.companies.map((c) => [c.id, c.name]), company)}</select></label>` : `<p class="small mute" style="padding:0 8px 10px">${esc(D.company.name)}</p>`}
     <nav aria-label="Portal">${nav.map(([k, l, n]) => `<a href="#${k}"${k === cur ? ' aria-current="page"' : ''}>${l}${n ? `<span class="pill">${n}</span>` : ''}</a>`).join('')}</nav>
@@ -161,7 +227,7 @@ function render() {
     <main class="main" id="main">${fn(id)}</main></div>`;
   window.scrollTo(0, 0);
 }
-async function reload() { D = await rpc('portal_load', { p_company: company }); company = D.company?.id || null; if (!D.companies.length) return noAccess(); render(); }
+async function reload() { D = await rpc('portal_load', { p_company: company }); company = D.company?.id || null; if (!D.companies.length) return noAccess(); D.engagements = await rpc('portal_engagements', { p_company: company }).catch(() => []); render(); }
 
 // ---------------------------------------------------------------- actions
 document.addEventListener('click', (e) => {
@@ -169,6 +235,7 @@ document.addEventListener('click', (e) => {
   const d = b.dataset, { id } = route();
   if ('themeBtn' in d) { theme = document.documentElement.dataset.theme = theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('gc_portal_theme', theme); } catch { /* blocked */ } return render(); }
   if ('signout' in d) return db.auth.signOut().then(() => signIn());
+  if (d.ptab) { ptab[id] = d.ptab; return render(); }
   if (d.print) {
     const r = D[`${d.print}s`].find((x) => x.id === id), p = r.proposal_id && prop(r.proposal_id);
     return printSheet(d.print === 'proposal' ? proposalHtml(r, r.lines, clientOf(r)) : d.print === 'invoice' ? invoiceHtml(r, r.lines, clientOf(r), p ? pver(p) : '') : deliverableHtml(r, clientOf(r), p ? pver(p) : ''));
@@ -202,6 +269,12 @@ document.addEventListener('submit', (e) => {
     if (!dec) return toast('Choose a decision.', true);
     if (dec !== 'accept' && !note) { f.note.focus(); return toast('Describe the changes you need.', true); }
     return attempt(async () => { await rpc('portal_decide_deliverable', { p_id: route().id, p_decision: dec, p_note: note || null, p_title: tidy(f.elements.title.value) }); await reload(); toast('Thank you. Your decision is recorded and Griffin Consulting has been notified.'); }, e.submitter);
+  }
+  if (f.dataset.gate) {
+    const dec = f.dec.value, note = f.note.value.trim();
+    if (!dec) return toast('Choose a decision.', true);
+    if (dec === 'changes' && !note) { f.note.focus(); return toast('Describe the changes you need.', true); }
+    return attempt(async () => { await rpc('portal_gate_decide', { p_step: f.dataset.gate, p_decision: dec, p_name: D.name, p_note: note || null }); await reload(); toast(dec === 'approve' ? 'Thank you. The gate is approved and the next phase is open.' : 'Thank you. Griffin Consulting has your requested changes.'); }, e.submitter);
   }
   if ('upload' in f.dataset) {
     return attempt(async () => {
