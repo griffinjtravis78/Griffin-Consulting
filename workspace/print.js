@@ -9,8 +9,8 @@ export const pver = (p) => `${p.number} v${(p.revision || 0) + 1}.0`;
 const n2 = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 export const qtyText = (l) => (l.unit === 'seat' ? `${n2(l.hours)} seats` : l.unit === 'seat_month' ? `${n2(l.hours)} seats x ${l.months || 1} mo` : `${n2(l.hours)} hrs`);
 export const rateText = (l) => `${money(l.rate)}${l.unit === 'seat' ? '/seat' : l.unit === 'seat_month' ? '/seat/mo' : '/hr'}`;
-export const termText = (l) => (l.unit && l.unit !== 'hour' && l.term_start ? `Seats active ${day(l.term_start)} to ${day(l.term_end)}` : '');
-export const PROV_TYPES = ['Seat provisioning (licenses)', 'LMS configuration', 'DAP walkthroughs', 'eLearning module (SCORM)'];
+export const termText = (l) => (l.unit && l.unit !== 'hour' && l.term_start ? `LMS seats active ${day(l.term_start)} to ${day(l.term_end)}` : '');
+export const PROV_TYPES = ['LMS seat provisioning', 'LMS configuration', 'eLearning module (SCORM)'];
 const LOGO = new URL('./assets/emblem.jpg', import.meta.url).href;
 export const DESIGN_TYPE = 'Learning blueprint / design document';
 export const GC = { name: 'Griffin Consulting', motto: 'Strategy | Performance | People', dba: 'Griffin Consulting is a business of Griffin Property and Holdings LLC', street: '604 Nelson Drive', city: 'Jefferson City, MO 65101', phone: '417-438-4173', web: 'griffinconsult.solutions', ids: 'UEI DCJ4YLLVDPZ4 | CAGE 18L39 | Native American-owned and veteran-owned' };
@@ -44,7 +44,7 @@ function printDesign(d) {
 
 function provisioningHtml(v) {
   const x = (k) => esc(v[k] || '–');
-  return `<h3>Seats provisioned</h3><table class="kv"><tr><th>Platform</th><td>${x('platform')}</td><th>Course or product</th><td>${x('product')}</td></tr>
+  return `<h3>LMS seats provisioned</h3><table class="kv"><tr><th>LMS</th><td>${x('platform')}</td><th>Course or product</th><td>${x('product')}</td></tr>
     <tr><th>Seats</th><td>${v.seats ? esc(String(v.seats)) : '–'} (${x('basis')})</td><th>Term</th><td>${v.term_start ? `${esc(day(v.term_start))} to ${esc(day(v.term_end))}` : '–'}</td></tr>
     <tr><th>Enrollment</th><td>${x('enrollment')}</td><th>Client administrator</th><td>${x('admin')}</td></tr>${v.notes ? `<tr><th>Notes</th><td colspan="3">${x('notes')}</td></tr>` : ''}</table>`;
 }

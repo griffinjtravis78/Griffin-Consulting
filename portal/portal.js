@@ -2,7 +2,7 @@
 // Clients see only their own organization's records; the database functions portal_* decide what they can see and do.
 import { createClient } from '../academy/assets/vendor/supabase.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../academy/assets/js/config.js';
-import { esc, money, day, when, pver, qtyText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet, GC } from '../workspace/print.js?v=3';
+import { esc, money, day, when, pver, qtyText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet, GC } from '../workspace/print.js?v=4';
 
 const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };

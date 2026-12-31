@@ -1,6 +1,6 @@
 // Griffin Consulting Workspace
 import { api } from './api.js?v=3';
-import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet } from './print.js?v=3';
+import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet } from './print.js?v=4';
 
 // ---------------------------------------------------------------- lists used across the app
 const STATUSES = ['New', 'Attempted', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiating', 'Customer', 'Nurture', 'Lost', 'Past Customer'];
@@ -494,7 +494,7 @@ const SCHEDULES = ['30 / 40 / 30', '50 / 50', '25 / 50 / 25', '100 percent on co
 const TERMS = ['Due on receipt', 'Net 15', 'Net 30', 'Net 45', 'Net 60'];
 const TRAVEL = ['Billed at cost, GSA per diem', 'Included in the hourly rate', 'Not applicable (virtual)'];
 const MILESTONES = ['Kickoff / deposit', 'Milestone 2', 'Milestone 3', 'Final delivery', 'Monthly'];
-const DTYPES = ['Seat provisioning (licenses)', 'Training needs analysis report', 'Performance baseline report', 'Stakeholder map and personas', 'Learning blueprint / design document', 'Storyboard', 'Facilitator guide',
+const DTYPES = ['LMS seat provisioning', 'Training needs analysis report', 'Performance baseline report', 'Stakeholder map and personas', 'Learning blueprint / design document', 'Storyboard', 'Facilitator guide',
   'Participant guide', 'eLearning module (SCORM)', 'Job aid / quick reference', 'Assessment', 'Change management plan', 'LMS configuration', 'DAP walkthroughs', 'Evaluation report', 'ROI study', 'Dashboard', 'Other'];
 const DFORMATS = ['PDF', 'Word document', 'PowerPoint', 'SCORM 1.2 package', 'SCORM 2004 package', 'Video', 'Web link', 'Other'];
 const STD = {
@@ -555,7 +555,7 @@ function wireClient(form) {
 // ---- lines: hours x hourly rate, service from the rate card
 function rateOptions(sel) {
   const group = (label, list) => `<optgroup label="${label}">${list.map((r) => `<option value="${esc(r.code)}"${r.code === sel ? ' selected' : ''}>${esc(r.service)}</option>`).join('')}</optgroup>`;
-  return PHASES.concat(['Support']).map((ph) => group(ph, S.rates.filter((r) => r.phase === ph && r.unit === 'hour'))).join('') + group('Seats and licenses', S.rates.filter((r) => r.unit !== 'hour'));
+  return PHASES.concat(['Support']).map((ph) => group(ph, S.rates.filter((r) => r.phase === ph && r.unit === 'hour'))).join('') + group('LMS seats', S.rates.filter((r) => r.unit !== 'hour'));
 }
 // months in a seat term, partial months rounded up (matches the database)
 function termMonths(a, b) {
@@ -576,8 +576,8 @@ function lineRow(kind, l, locked) {
     <td><select name="code" aria-label="Service" required ${dis}><option value="">Choose a service…</option>${rateOptions(l.code)}</select>
       <span class="small mute" data-hint>${rateHint(r)}</span></td>
     <td><input name="description" value="${esc(l.description || '')}" aria-label="Description" required ${dis}>
-      <div class="term" data-term ${seat ? '' : 'hidden'}><span class="small mute">Seats active</span><input type="date" name="term_start" value="${esc(l.term_start || '')}" aria-label="Seats active from" ${seat ? 'required' : ''} ${dis}>
-      <span class="small mute">to</span><input type="date" name="term_end" value="${esc(l.term_end || '')}" aria-label="Seats active through" ${seat ? 'required' : ''} ${dis}><span class="small mute" data-months>${mo ? `${mo} mo` : ''}</span></div></td>
+      <div class="term" data-term ${seat ? '' : 'hidden'}><span class="small mute">LMS seats active</span><input type="date" name="term_start" value="${esc(l.term_start || '')}" aria-label="LMS seats active from" ${seat ? 'required' : ''} ${dis}>
+      <span class="small mute">to</span><input type="date" name="term_end" value="${esc(l.term_end || '')}" aria-label="LMS seats active through" ${seat ? 'required' : ''} ${dis}><span class="small mute" data-months>${mo ? `${mo} mo` : ''}</span></div></td>
     ${kind === 'proposal' ? `<td><select name="milestone" aria-label="Billed at" ${dis}>${options(MILESTONES, l.milestone, '–')}</select></td>` : ''}
     <td><input type="number" name="hours" value="${esc(l.hours ?? '')}" min="${seat ? 1 : 0.25}" max="100000" step="${seat ? 1 : 0.25}" aria-label="Quantity" required ${dis}><span class="small mute" data-unit>${u === 'hour' ? 'hours' : 'seats'}</span></td>
     <td><input type="number" name="rate" value="${esc(l.rate ?? '')}" min="0.01" max="1000" step="0.01" aria-label="Rate" required ${dis}><span class="small mute" data-per>${u === 'hour' ? 'per hour' : u === 'seat' ? 'per seat' : 'per seat per month'}</span>
@@ -588,7 +588,7 @@ function lineRow(kind, l, locked) {
 function linesTable(kind, lines, locked) {
   return `<div class="lines"><table><thead><tr>${kind === 'invoice' ? '<th>Date</th>' : ''}<th>Service (rate card)</th><th>Description</th>${kind === 'proposal' ? '<th>Billed at</th>' : ''}<th>Qty</th><th>Rate</th><th class="num">Amount</th><th></th></tr></thead>
     <tbody data-lines="${kind}">${lines.map((l) => lineRow(kind, l, locked)).join('')}</tbody></table></div>
-    ${locked ? '' : `<button type="button" class="btn sm" data-addline="${kind}" style="margin-top:10px">Add line</button>`}<p class="small mute" style="margin-top:6px">Hourly work: $95 to $150 an hour, standard $110. Seats and licenses (under Seats and licenses in the service list) are priced per seat or per seat per month and need the dates the seats are active; monthly seats are billed for each month of that term. Outside a range, give a reason.</p>`;
+    ${locked ? '' : `<button type="button" class="btn sm" data-addline="${kind}" style="margin-top:10px">Add line</button>`}<p class="small mute" style="margin-top:6px">Hourly work: $95 to $150 an hour, standard $110. A seat is one provisioned seat in an LMS (under LMS seats in the service list), priced per seat or per seat per month, with the dates the seats are active; monthly seats are billed for each month of that term. Outside a range, give a reason.</p>`;
 }
 function readLines(form) {
   return $$('[data-line]', form).map((tr, i) => {
@@ -761,7 +761,7 @@ function invoicePage(id) {
       <label>Payment terms<select name="terms" ${dis}>${options(TERMS, i.terms)}</select></label>
       <label>Invoice date<input type="date" name="invoice_date" value="${esc(i.invoice_date)}" ${dis}></label>
       <label>Service period<span class="row" style="flex-wrap:nowrap"><input type="date" name="period_start" value="${esc(i.period_start || '')}" aria-label="Period start" ${dis}><input type="date" name="period_end" value="${esc(i.period_end || '')}" aria-label="Period end" ${dis}></span></label></div></section>
-    <section class="card stack"><h2>Time and seats billed</h2>${linesTable('invoice', lines, locked)}</section>
+    <section class="card stack"><h2>Time and LMS seats billed</h2>${linesTable('invoice', lines, locked)}</section>
     <section class="card stack"><h2>Totals</h2><div class="two">${money0('discount', 'Discount ($)', i.discount)}<label data-why ${Number(i.discount) ? '' : 'hidden'}>Reason for the discount<input name="discount_reason" value="${esc(i.discount_reason || '')}" ${dis}></label>
       ${money0('reimbursables', 'Reimbursable expenses, at cost ($)', i.reimbursables)}${money0('tax', 'Sales tax, if any ($)', i.tax)}
       <label class="wide">Notes on the invoice<textarea name="notes" rows="2" ${dis}>${esc(i.notes || '')}</textarea></label></div>
@@ -873,18 +873,18 @@ function readDesign(form) {
   return z;
 }
 
-// ---- seats a deliverable provisions (LMS, DAP, Academy seats)
-const PROV = { platform: ['Griffin Academy', 'Client LMS', 'Canvas', 'Moodle', 'Oracle Learning', 'Digital adoption platform', 'Other'],
-  basis: ['Per course seat', 'Per active user per month', 'Per user per month', 'Per participant'],
+// ---- LMS seats a deliverable provisions (a seat is always a provisioned seat in an LMS)
+const PROV = { platform: ['Griffin Academy', 'Client LMS', 'Canvas', 'Moodle', 'Oracle Learning', 'Cornerstone', 'Workday Learning', 'Other LMS'],
+  basis: ['Per course seat', 'Per seat per month'],
   enrollment: ['Bulk upload (roster)', 'Self-registration code', 'Single sign-on', 'Manager assigns', 'Griffin Consulting enrolls'] };
 function provisioningSection(d, dis) {
   const v = d.provisioning || {}, seatLines = d.proposal_id ? S.plines.filter((l) => l.proposal_id === d.proposal_id && l.unit !== 'hour') : [];
   const sel = (k, l) => `<label>${l}<select name="pv_${k}" ${dis}>${options(PROV[k], v[k], 'Choose…')}</select></label>`;
-  return `<section class="card stack" data-prov ${PROV_TYPES.includes(d.type) ? '' : 'hidden'}><h2>Seats provisioned</h2>
+  return `<section class="card stack" data-prov ${PROV_TYPES.includes(d.type) ? '' : 'hidden'}><h2>LMS seats provisioned</h2>
     ${seatLines.length && !dis ? `<label>Fill in from a seat line on the proposal<select data-fromseat><option value="">Choose…</option>${seatLines.map((l) => `<option value="${l.id}">${esc(l.description)}: ${esc(qtyText(l))}, ${esc(termText(l))}</option>`).join('')}</select></label>` : ''}
-    <div class="two">${sel('platform', 'Platform')}<label>Course or product<input name="pv_product" value="${esc(v.product || '')}" placeholder="HSP-120 Missouri Bartending" ${dis}></label>
+    <div class="two">${sel('platform', 'LMS')}<label>Course or product<input name="pv_product" value="${esc(v.product || '')}" placeholder="HSP-120 Missouri Bartending" ${dis}></label>
       <label>Seats<input type="number" name="pv_seats" min="1" step="1" value="${esc(v.seats ?? '')}" ${dis}></label>${sel('basis', 'Seat basis')}
-      <label>Seats active from<input type="date" name="pv_term_start" value="${esc(v.term_start || '')}" ${dis}></label><label>Seats active through<input type="date" name="pv_term_end" value="${esc(v.term_end || '')}" ${dis}></label>
+      <label>LMS seats active from<input type="date" name="pv_term_start" value="${esc(v.term_start || '')}" ${dis}></label><label>LMS seats active through<input type="date" name="pv_term_end" value="${esc(v.term_end || '')}" ${dis}></label>
       ${sel('enrollment', 'How learners are enrolled')}<label>Client administrator<input name="pv_admin" value="${esc(v.admin || '')}" placeholder="Name and email" ${dis}></label>
       <label class="wide">Notes<textarea name="pv_notes" rows="2" placeholder="Access codes go to the client administrator separately, never here." ${dis}>${esc(v.notes || '')}</textarea></label></div></section>`;
 }
@@ -1018,8 +1018,8 @@ document.addEventListener('click', (e) => {
     return dialog({ title: 'Create invoice from proposal', action: 'Create draft', body: `<p>${esc(pver(p))}, ${money(p.total)}. Payment schedule ${esc(p.payment_schedule)}.</p>
       <div class="two"><label>Bill<select name="share">${options([['100', 'All of it (100 percent)'], ...shares.map((n) => [String(n), `${n} percent`])], String(shares[0] || 100))}</select></label>
       <label>Label<select name="label">${options(MILESTONES, MILESTONES[0])}</select></label></div>
-      ${S.plines.some((l) => l.proposal_id === p.id && l.unit !== 'hour') ? `<label class="check"><input type="checkbox" name="seats"${S.invoices.some((i) => i.proposal_id === p.id && i.status !== 'Void' && S.ilines.some((l) => l.invoice_id === i.id && l.unit !== 'hour')) ? '' : ' checked'}>Include the seat and license lines, billed in full with their terms</label>` : '<input type="hidden" name="seats">'}
-      <p class="small mute">Hourly lines are scaled to the share; seat lines are billed in full once. You can adjust the draft before issuing it.</p>`,
+      ${S.plines.some((l) => l.proposal_id === p.id && l.unit !== 'hour') ? `<label class="check"><input type="checkbox" name="seats"${S.invoices.some((i) => i.proposal_id === p.id && i.status !== 'Void' && S.ilines.some((l) => l.invoice_id === i.id && l.unit !== 'hour')) ? '' : ' checked'}>Include the LMS seat lines, billed in full with their terms</label>` : '<input type="hidden" name="seats">'}
+      <p class="small mute">Hourly lines are scaled to the share; LMS seat lines are billed in full once. You can adjust the draft before issuing it.</p>`,
       async onSave(f) { const inv = await api.rpc('crm_invoice_from_proposal', { p_proposal: p.id, p_share: Number(f.share.value), p_label: f.label.value, p_seats: !!f.seats.checked }); await reload(); go(`invoice-${inv}`); } });
   }
   if (d.iact) {
@@ -1102,7 +1102,7 @@ function afterDocRender() {
     $('[data-fromseat]', prov)?.addEventListener('change', (e) => {
       const l = S.plines.find((x) => x.id === e.target.value); if (!l) return; const f = form.elements;
       f.pv_seats.value = l.hours; f.pv_term_start.value = l.term_start || ''; f.pv_term_end.value = l.term_end || ''; if (!f.pv_product.value) f.pv_product.value = l.description;
-      f.pv_basis.value = l.unit === 'seat_month' ? 'Per active user per month' : 'Per course seat'; if (l.code === 'SEAT-ACAD') f.pv_platform.value = 'Griffin Academy'; docDirty = true;
+      f.pv_basis.value = l.unit === 'seat_month' ? 'Per seat per month' : 'Per course seat'; if (l.code === 'SEAT-ACAD') f.pv_platform.value = 'Griffin Academy'; docDirty = true;
     });
     sec.addEventListener('click', (e) => {
       const add = e.target.closest('[data-addrow]'), rm = e.target.closest('[data-rmrow]');

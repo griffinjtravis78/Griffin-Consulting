@@ -38,11 +38,11 @@ details as they were at the moment a proposal is sent or an invoice is issued.
 - Print or save PDF gives a letter-size document with the Griffin Consulting letterhead.
 
 ## Per-seat billing
-A line is billed per hour, per seat, or per seat per month (Seats and licenses in the service list: Griffin Academy course
-seats, LMS and DAP users, workshop seats). Every seat line has a term, the first and last day the seats are active; monthly
+A seat always means one provisioned seat in an LMS: Griffin Academy, or a client LMS we host or administer. A line is billed
+per hour, per LMS seat (Griffin Academy, one course), or per LMS seat per month (LMS seats in the service list). Every seat line has a term, the first and last day the seats are active; monthly
 seats are billed for each month of the term, partial months rounded up. Invoicing part of a proposal scales hourly lines to the
-share and bills seat lines in full once. Deliverables of type Seat provisioning, LMS configuration, DAP walkthroughs or
-eLearning module record the seats provisioned: platform, product, seats, basis, term, enrollment and the client administrator.
+share and bills seat lines in full once. Deliverables of type LMS seat provisioning, LMS configuration or eLearning module
+record the LMS seats provisioned: LMS, product, seats, basis, term, enrollment and the client administrator.
 
 ## Client portal (griffinconsult.solutions/portal)
 On a company's page, Client portal access gives a person access by email. They sign in with a Griffin Academy account that uses
