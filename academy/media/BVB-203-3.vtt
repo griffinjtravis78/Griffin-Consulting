@@ -1,0 +1,106 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:08.376
+Lesson 3. Evaluate the options.
+
+2
+00:00:08.826 --> 00:00:10.810
+Cost is only one dimension.
+
+3
+00:00:11.260 --> 00:00:15.164
+The best option fits your needs, your constraints and your appetite for risk.
+
+4
+00:00:15.614 --> 00:00:17.449
+Requirements and fit-gap.
+
+5
+00:00:17.899 --> 00:00:20.693
+Split requirements into must-haves and nice-to-haves.
+
+6
+00:00:21.143 --> 00:00:28.375
+For each candidate, mark which requirements it meets out of the box, which need configuration, which need custom work and which it can't meet.
+
+7
+00:00:28.825 --> 00:00:32.345
+This fit-gap analysis often settles the decision on its own.
+
+8
+00:00:32.795 --> 00:00:34.267
+Factors to score.
+
+9
+00:00:34.717 --> 00:00:38.280
+Functional fit: how many must-haves are met without customization.
+
+10
+00:00:38.730 --> 00:00:41.653
+Time to value: how quickly people can start using it.
+
+11
+00:00:42.103 --> 00:00:44.855
+Total cost of ownership over the same period.
+
+12
+00:00:45.305 --> 00:00:49.806
+Risk: vendor stability, delivery risk for a build, dependence on a few key people.
+
+13
+00:00:50.256 --> 00:00:59.792
+Security and compliance: data protection, privacy, audit needs and, for public agencies, procurement rules and accessibility standards such as Section 508.
+
+14
+00:01:00.242 --> 00:01:03.591
+Integration: how well it connects with systems you already have.
+
+15
+00:01:04.041 --> 00:01:07.327
+Flexibility: how easily it can change as your needs change.
+
+16
+00:01:07.777 --> 00:01:10.785
+Support: who fixes it at 2 a.m., and how fast.
+
+17
+00:01:11.235 --> 00:01:13.240
+Use a weighted scoring matrix.
+
+18
+00:01:13.690 --> 00:01:21.263
+Give each factor a weight that reflects its importance (they should add to 100%), score each option from 1 to 5 and multiply.
+
+19
+00:01:21.713 --> 00:01:30.481
+The highest total isn't automatically the answer, but the matrix makes trade-offs visible and keeps the discussion on agreed criteria instead of preferences.
+
+20
+00:01:30.931 --> 00:01:32.062
+Get evidence.
+
+21
+00:01:32.512 --> 00:01:35.819
+Demonstrations using your scenarios, not the vendor's script.
+
+22
+00:01:36.269 --> 00:01:38.893
+References from organizations like yours.
+
+23
+00:01:39.343 --> 00:01:41.988
+A proof of concept for the riskiest requirements.
+
+24
+00:01:42.438 --> 00:01:43.291
+Try it.
+
+25
+00:01:43.741 --> 00:01:48.733
+Pick five factors that matter most for a decision you face, weight them, and score two options.
+
+26
+00:01:49.183 --> 00:01:50.869
+Did the result surprise you?
+

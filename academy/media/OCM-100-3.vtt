@@ -1,0 +1,106 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:08.739
+Lesson 3. Requirements and estimating.
+
+2
+00:00:09.189 --> 00:00:14.607
+A requirement is one need the training must meet: a task, process or skill people must perform.
+
+3
+00:00:15.057 --> 00:00:20.241
+Requirement codes look like REQ-001 (or TNA-001).
+
+4
+00:00:20.691 --> 00:00:22.462
+What goes on a requirement.
+
+5
+00:00:22.912 --> 00:00:27.712
+Job context: process area, workflow, responsibility and the performance standard.
+
+6
+00:00:28.162 --> 00:00:32.770
+Business goals and KPIs: the metric, baseline and target the training should move.
+
+7
+00:00:33.220 --> 00:00:36.185
+Root cause: what's causing the gap and how it was verified.
+
+8
+00:00:36.635 --> 00:00:42.118
+Priority and complexity: criticality, frequency and a complexity score from 1 to 5.
+
+9
+00:00:42.568 --> 00:00:46.835
+Modality and seat time: how it will be taught and how long it takes to complete.
+
+10
+00:00:47.285 --> 00:00:48.906
+How the estimate works.
+
+11
+00:00:49.356 --> 00:00:53.665
+OCM Workflow calculates development hours automatically when you save:
+
+12
+00:00:54.115 --> 00:01:00.750
+Seat time comes from slides (2.2 slides per minute), script words (150 words per minute) or minutes you enter.
+
+13
+00:01:01.200 --> 00:01:04.784
+Complexity adjusts the effort up or down from the middle score of 3.
+
+14
+00:01:05.234 --> 00:01:08.946
+The modality ratio turns finished hours into development hours.
+
+15
+00:01:09.396 --> 00:01:15.455
+For example, Level 2 interactive e-learning uses 184 development hours per finished hour.
+
+16
+00:01:15.905 --> 00:01:20.683
+A buffer of 15 to 30% (20% by default) covers contingency.
+
+17
+00:01:21.133 --> 00:01:25.571
+The result is Total Buffered Dev Hours, split across eight production activities.
+
+18
+00:01:26.021 --> 00:01:28.623
+Blended requirements add up their components.
+
+19
+00:01:29.073 --> 00:01:34.897
+The estimate is saved with the constants used, and it's frozen as a baseline when the requirement is approved.
+
+20
+00:01:35.347 --> 00:01:37.118
+Estimation constants.
+
+21
+00:01:37.568 --> 00:01:41.813
+Your organization's ratios and defaults live under Estimation Constants.
+
+22
+00:01:42.263 --> 00:01:46.103
+They're versioned, so changing them never silently rewrites old estimates.
+
+23
+00:01:46.553 --> 00:01:47.407
+Try it.
+
+24
+00:01:47.857 --> 00:01:51.249
+Create a requirement, choose a modality and enter a seat time.
+
+25
+00:01:51.699 --> 00:01:53.811
+Save it and look at the estimate panel.
+
+26
+00:01:54.261 --> 00:01:57.269
+Change the complexity score and watch the hours change.
+

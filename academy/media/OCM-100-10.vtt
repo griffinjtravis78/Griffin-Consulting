@@ -1,0 +1,102 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:08.099
+Lesson 10. Climb charts.
+
+2
+00:00:08.549 --> 00:00:12.581
+Climb charts compare expected progress with actual progress over time.
+
+3
+00:00:13.031 --> 00:00:14.140
+Time climb.
+
+4
+00:00:14.590 --> 00:00:16.147
+Three climbing lines:
+
+5
+00:00:16.597 --> 00:00:19.712
+Expected hours (PV): from the saved baseline.
+
+6
+00:00:20.162 --> 00:00:22.487
+Earned hours (EH): from workflow progress.
+
+7
+00:00:22.937 --> 00:00:25.583
+Actual hours (AH): from logged time.
+
+8
+00:00:26.033 --> 00:00:29.894
+Plus the total scope line, which steps up or down with approved changes.
+
+9
+00:00:30.344 --> 00:00:31.411
+Key numbers:
+
+10
+00:00:31.861 --> 00:00:37.258
+SPI = EH ÷ PV: below 1.00 means behind schedule.
+
+11
+00:00:37.708 --> 00:00:44.705
+CPI = EH ÷ AH: below 1.00 means the work is taking more hours than estimated.
+
+12
+00:00:45.155 --> 00:00:49.977
+Estimate at completion: the expected total hours if current efficiency continues.
+
+13
+00:00:50.427 --> 00:00:55.931
+A forecast note shows optimistic, likely and pessimistic finish dates based on recent pace.
+
+14
+00:00:56.381 --> 00:00:57.639
+Product climb.
+
+15
+00:00:58.089 --> 00:01:02.548
+Expected vs. actual finished learner minutes, or switch to deliverable counts.
+
+16
+00:01:02.998 --> 00:01:08.417
+Only Published curricula count as actual, and a requirement shared by two curricula counts once.
+
+17
+00:01:08.867 --> 00:01:10.381
+Estimate accuracy.
+
+18
+00:01:10.831 --> 00:01:20.133
+For finished items with logged time, compare actual hours with estimated hours, and each modality's actual development ratio with the ratio used in estimates.
+
+19
+00:01:20.583 --> 00:01:27.089
+When 10 or more finished items differ by more than 15%, the app suggests calibrating your estimation constants.
+
+20
+00:01:27.539 --> 00:01:29.587
+Nothing changes automatically.
+
+21
+00:01:30.037 --> 00:01:31.488
+Colors with labels.
+
+22
+00:01:31.938 --> 00:01:42.221
+Indexes are marked On track (0.95 and up), Watch (0.85 to 0.94) or Behind (below 0.85), always in words as well as color.
+
+23
+00:01:42.671 --> 00:01:43.524
+Try it.
+
+24
+00:01:43.974 --> 00:01:47.750
+Compare the time climb against the original baseline and the current one.
+
+25
+00:01:48.200 --> 00:01:49.864
+What changed between them?
+

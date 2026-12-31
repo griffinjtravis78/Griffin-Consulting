@@ -1,0 +1,142 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:08.312
+Lesson 3. Find the root cause.
+
+2
+00:00:08.762 --> 00:00:13.775
+A root cause is the most basic cause that, if removed, would stop the problem from coming back.
+
+3
+00:00:14.225 --> 00:00:16.145
+Symptoms sit on the surface.
+
+4
+00:00:16.595 --> 00:00:19.710
+Fix a symptom and the problem returns in a new form.
+
+5
+00:00:20.160 --> 00:00:22.699
+Two simple tools will take you most of the way.
+
+6
+00:00:23.149 --> 00:00:24.514
+The 5 Whys.
+
+7
+00:00:24.964 --> 00:00:30.212
+Ask "why?" repeatedly, each time about the answer you just got, until you reach a cause you can act on.
+
+8
+00:00:30.662 --> 00:00:32.646
+Five is a guide, not a rule.
+
+9
+00:00:33.096 --> 00:00:34.888
+Why are claims entered late?
+
+10
+00:00:35.338 --> 00:00:38.431
+Clerks set aside claims that are missing a supervisor code.
+
+11
+00:00:38.881 --> 00:00:40.439
+Why are codes missing?
+
+12
+00:00:40.889 --> 00:00:43.278
+The paper intake form doesn't ask for it.
+
+13
+00:00:43.728 --> 00:00:45.627
+Why doesn't the form ask for it?
+
+14
+00:00:46.077 --> 00:00:50.621
+The code became required in the March system update, and the form wasn't revised.
+
+15
+00:00:51.071 --> 00:00:52.969
+Why wasn't the form revised?
+
+16
+00:00:53.419 --> 00:00:58.411
+Nobody owns the intake form, so changes to the system don't trigger a forms review.
+
+17
+00:00:58.861 --> 00:01:03.661
+Notice that the root cause here is not "clerks need training." It's a missing ownership step.
+
+18
+00:01:04.111 --> 00:01:05.754
+The fishbone diagram.
+
+19
+00:01:06.204 --> 00:01:12.711
+When there may be several contributing causes, draw a fishbone (also called an Ishikawa or cause-and-effect diagram).
+
+20
+00:01:13.161 --> 00:01:16.894
+Put the problem at the head and brainstorm causes along bones such as:
+
+21
+00:01:17.344 --> 00:01:19.435
+People: skills, staffing, turnover.
+
+22
+00:01:19.885 --> 00:01:22.999
+Process / methods: steps, handoffs, policies.
+
+23
+00:01:23.449 --> 00:01:26.393
+Tools & equipment: systems, forms, devices.
+
+24
+00:01:26.843 --> 00:01:30.022
+Materials & information: inputs, data quality.
+
+25
+00:01:30.472 --> 00:01:32.669
+Measurement: how performance is tracked.
+
+26
+00:01:33.119 --> 00:01:36.149
+Environment: workload, interruptions, physical space.
+
+27
+00:01:36.599 --> 00:01:38.369
+Verify before you act.
+
+28
+00:01:38.819 --> 00:01:41.465
+A cause on a diagram is a hypothesis.
+
+29
+00:01:41.915 --> 00:01:46.096
+Test it: does the problem appear when the cause is present and disappear when it isn't?
+
+30
+00:01:46.546 --> 00:01:48.679
+Check it against the data you gathered.
+
+31
+00:01:49.129 --> 00:01:53.204
+Acting on an unverified cause is how teams spend months on the wrong fix.
+
+32
+00:01:53.654 --> 00:01:54.507
+Try it.
+
+33
+00:01:54.957 --> 00:01:58.499
+Run a 5 Whys on your problem with one person who does the work.
+
+34
+00:01:58.949 --> 00:02:01.146
+Stop when you reach something you can change.
+
+35
+00:02:01.596 --> 00:02:04.519
+Then ask: how could we check that this is really the cause?
+

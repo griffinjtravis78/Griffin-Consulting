@@ -1,0 +1,98 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:09.741
+Lesson 12. Reports, exports, notifications and billing.
+
+2
+00:00:10.191 --> 00:00:11.919
+Every chart is a report.
+
+3
+00:00:12.369 --> 00:00:14.801
+Each chart and table has the same buttons:
+
+4
+00:00:15.251 --> 00:00:17.555
+Save image: a PNG of the chart.
+
+5
+00:00:18.005 --> 00:00:22.720
+PDF report: the chart plus all its data, with your filters and the date in the header.
+
+6
+00:00:23.170 --> 00:00:27.287
+Excel and CSV: the underlying data for your own analysis.
+
+7
+00:00:27.737 --> 00:00:31.300
+Table view: the same data as an accessible table on screen.
+
+8
+00:00:31.750 --> 00:00:32.582
+Calendar.
+
+9
+00:00:33.032 --> 00:00:37.235
+On My Day, Download my plan gives you an .ics calendar file of your scheduled work.
+
+10
+00:00:37.685 --> 00:00:39.135
+Notifications.
+
+11
+00:00:39.585 --> 00:00:46.497
+The Notifications page lists new work routed to you, reassignments and due-date changes from approved priority changes.
+
+12
+00:00:46.947 --> 00:00:48.505
+Billing and the trial.
+
+13
+00:00:48.955 --> 00:00:53.925
+New organizations get a 14-day free trial with 5 designer and 10 reviewer seats.
+
+14
+00:00:54.375 --> 00:00:57.597
+When the trial ends, the organization becomes read-only.
+
+15
+00:00:58.047 --> 00:01:02.121
+Everything is still visible, but nothing can be changed until it subscribes.
+
+16
+00:01:02.571 --> 00:01:04.619
+Data is kept for 30 days.
+
+17
+00:01:05.069 --> 00:01:07.629
+Tenant Admins subscribe on the Billing page.
+
+18
+00:01:08.079 --> 00:01:09.978
+Payments are handled by Stripe.
+
+19
+00:01:10.428 --> 00:01:14.268
+A subscription includes this course in Griffin Academy free of charge.
+
+20
+00:01:14.718 --> 00:01:15.977
+Help and legal.
+
+21
+00:01:16.427 --> 00:01:24.149
+The footer links to the Terms, Privacy Policy, Acceptable Use Policy, Disclaimers, Accessibility Statement and third-party licenses.
+
+22
+00:01:24.599 --> 00:01:27.245
+For help, email help@simmonsgriffin.com.
+
+23
+00:01:27.695 --> 00:01:28.548
+Try it.
+
+24
+00:01:28.998 --> 00:01:32.945
+Open any dashboard and download its PDF report and Excel file.
+

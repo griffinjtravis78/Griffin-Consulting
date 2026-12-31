@@ -1,0 +1,86 @@
+WEBVTT
+
+1
+00:00:06.200 --> 00:00:09.869
+Lesson 2. Projects, the roster and your organization's structure.
+
+2
+00:00:10.319 --> 00:00:17.082
+A project is the top-level container for one training or change effort, such as a system rollout or a policy change.
+
+3
+00:00:17.532 --> 00:00:19.089
+Creating a project.
+
+4
+00:00:19.539 --> 00:00:26.537
+A Tenant Admin creates the project with a short Project Key (for example TRN), a title and the client organization.
+
+5
+00:00:26.987 --> 00:00:29.952
+The creator becomes the project's T&D Manager.
+
+6
+00:00:30.402 --> 00:00:34.477
+The five ADDIE phases and the modality catalog are set up automatically.
+
+7
+00:00:34.927 --> 00:00:35.929
+The roster.
+
+8
+00:00:36.379 --> 00:00:42.331
+On Roster & Modalities, the T&D Manager adds people from the organization and gives each a role.
+
+9
+00:00:42.781 --> 00:00:50.419
+Roles control who can do what across every item in the project, and the assignee lists on every form only show people with a suitable role.
+
+10
+00:00:50.869 --> 00:00:54.261
+The same page turns modalities on or off for the project.
+
+11
+00:00:54.711 --> 00:00:55.411
+Seats.
+
+12
+00:00:55.861 --> 00:01:01.280
+Designers (T&D Managers and Specialists) and reviewers (people who only validate) use seats.
+
+13
+00:01:01.730 --> 00:01:05.314
+During the trial you have 5 designer seats and 10 reviewer seats.
+
+14
+00:01:05.764 --> 00:01:08.217
+The Billing page shows how many are in use.
+
+15
+00:01:08.667 --> 00:01:10.246
+Org & Audiences.
+
+16
+00:01:10.696 --> 00:01:15.155
+Record the client's org units, job roles, locations, people and audience segments.
+
+17
+00:01:15.605 --> 00:01:23.050
+You'll link these to change impacts, stakeholders and curricula, so you can see exactly which groups each change affects and who each course is for.
+
+18
+00:01:23.500 --> 00:01:24.993
+Project details.
+
+19
+00:01:25.443 --> 00:01:33.337
+The project's Overview shows the estimate totals and requirements by status, and holds the purpose, objectives, target dates and client contact.
+
+20
+00:01:33.787 --> 00:01:34.640
+Try it.
+
+21
+00:01:35.090 --> 00:01:41.319
+Add at least one Specialist and one Validator to your project roster, then add two org units and two audience segments.
+
