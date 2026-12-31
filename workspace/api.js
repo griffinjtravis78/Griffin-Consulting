@@ -29,7 +29,7 @@ export const api = {
     const staff = ok(await db.from('crm_staff').select('*').order('name'));
     const user = await this.user();
     if (!staff.some((s) => s.user_id === user?.id && s.active)) return { staff: [] };   // signed in, but not on the staff list
-    const [companies, contacts, links, outbox, leads, mailboxes, recent, rates, proposals, plines, deliverables, invoices, ilines, payments] = await Promise.all([
+    const [companies, contacts, links, outbox, leads, mailboxes, recent, rates, proposals, plines, deliverables, invoices, ilines, payments, events, access] = await Promise.all([
       all('crm_companies', 'name'), all('crm_contacts', 'first_name'), all('crm_affiliations', 'created_at'),
       db.from('crm_outbox').select('*').neq('status', 'sent').order('created_at', { ascending: false }).then(ok),
       db.from('crm_web_leads').select('*').eq('status', 'new').order('received_at', { ascending: false }).then(ok),
@@ -38,8 +38,9 @@ export const api = {
       db.from('crm_rate_card').select('*').eq('active', true).order('sort').then(ok),
       all('crm_proposals', 'created_at'), all('crm_proposal_lines', 'sort'), all('crm_deliverables', 'created_at'),
       all('crm_invoices', 'created_at'), all('crm_invoice_lines', 'sort'), all('crm_payments', 'created_at'),
+      all('crm_doc_events', 'at'), all('crm_portal_access', 'created_at'),
     ]);
-    return { staff, companies, contacts, links, outbox, leads, mailboxes, recent, rates, proposals, plines, deliverables, invoices, ilines, payments };
+    return { staff, companies, contacts, links, outbox, leads, mailboxes, recent, rates, proposals, plines, deliverables, invoices, ilines, payments, events, access };
   },
   async timeline(kind, id, limit) {
     return ok(await db.from('crm_activities').select('*').eq(kind === 'company' ? 'company_id' : 'contact_id', id)
