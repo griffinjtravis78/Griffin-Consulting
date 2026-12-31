@@ -11,6 +11,7 @@ export const qtyText = (l) => (l.unit === 'seat' ? `${n2(l.hours)} seats` : l.un
 export const rateText = (l) => `${money(l.rate)}${l.unit === 'seat' ? '/seat' : l.unit === 'seat_month' ? '/seat/mo' : '/hr'}`;
 export const termText = (l) => (l.unit && l.unit !== 'hour' && l.term_start ? `Seats active ${day(l.term_start)} to ${day(l.term_end)}` : '');
 export const PROV_TYPES = ['Seat provisioning (licenses)', 'LMS configuration', 'DAP walkthroughs', 'eLearning module (SCORM)'];
+const LOGO = new URL('./assets/emblem.jpg', import.meta.url).href;
 export const DESIGN_TYPE = 'Learning blueprint / design document';
 export const GC = { name: 'Griffin Consulting', motto: 'Strategy | Performance | People', dba: 'Griffin Consulting is a business of Griffin Property and Holdings LLC', street: '604 Nelson Drive', city: 'Jefferson City, MO 65101', phone: '417-438-4173', web: 'griffinconsult.solutions', ids: 'UEI DCJ4YLLVDPZ4 | CAGE 18L39 | Native American-owned and veteran-owned' };
 export const CHECKS = [['proofread', 'Proofread for spelling, grammar and consistency'], ['brand', 'Griffin Consulting and client branding applied'], ['links', 'Links, navigation and references work'],
@@ -19,7 +20,7 @@ export const CHECKS = [['proofread', 'Proofread for spelling, grammar and consis
   ['sme_review', 'Subject matter expert review completed'], ['tested', 'Tested where it will be used (LMS, browser or device)']];
 
 function letterhead(kind, number, sub) {
-  return `<header class="lh"><div><img src="./assets/emblem.jpg" alt=""><div><b>${GC.name}</b><span>${GC.motto}</span></div></div><div class="r"><h1>${kind}</h1><p>${esc(number)}</p>${sub || ''}</div></header>
+  return `<header class="lh"><div><img src="${LOGO}" alt=""><div><b>${GC.name}</b><span>${GC.motto}</span></div></div><div class="r"><h1>${kind}</h1><p>${esc(number)}</p>${sub || ''}</div></header>
     <p class="from">${GC.street}, ${GC.city} | ${GC.phone} | ${GC.web}<br>${GC.ids}</p>`;
 }
 const addr = (s) => `<b>${esc(s.company || '')}</b><br>${s.contact ? `Attention: ${esc(s.contact)}${s.title ? `, ${esc(s.title)}` : ''}<br>` : ''}${esc(s.street || '')}<br>${esc([[s.city, s.state].filter(Boolean).join(', '), s.zip].filter(Boolean).join(' '))}${s.contact_email ? `<br>${esc(s.contact_email)}` : ''}`;
@@ -59,7 +60,7 @@ export function proposalHtml(p, lines, s) {
       ${lines.map((l) => `<tr><td>${esc(l.description)}<br><span class="mute">${esc([l.phase, termText(l)].filter(Boolean).join('. '))}</span></td><td>${esc(l.milestone || '')}</td><td class="num">${qtyText(l)}</td><td class="num">${rateText(l)}</td><td class="num">${money(l.amount)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="2">Total hours</td><td class="num">${Number(p.hours).toLocaleString()}</td><td>Subtotal</td><td class="num">${money(p.subtotal)}</td></tr>${Number(p.discount) ? `<tr><td colspan="4">Discount (${Number(p.discount_pct)} percent): ${esc(p.discount_reason)}</td><td class="num">-${money(p.discount)}</td></tr>` : ''}<tr class="grand"><td colspan="4">Total investment</td><td class="num">${money(p.total)}</td></tr></tfoot></table>
       <h3>Payment and review terms</h3><p>Payment schedule ${esc(p.payment_schedule)}, invoiced at each milestone, ${esc(p.payment_terms)}. Travel: ${esc(p.travel)}. Clients review each deliverable within ${p.review_days} business days; courses include ${p.review_cycles} review cycles and other deliverables one revision round. Changes in scope are handled by a written change order.</p>
-      <h3>Out of scope</h3>${para(p.out_of_scope)}<h3>Assumptions and terms</h3>${para(p.assumptions)}
+      ${p.out_of_scope ? `<h3>Out of scope</h3>${para(p.out_of_scope)}` : ''}${p.assumptions ? `<h3>Assumptions and terms</h3>${para(p.assumptions)}` : ''}
       <h3>Acceptance</h3>${p.signed_name ? `<p class="signed">Accepted electronically in the Griffin Consulting client portal by <b>${esc(p.signed_name)}</b>, ${esc(p.signed_title || '')}, on ${esc(when(p.signed_at))}.${p.client_po ? ` Purchase order ${esc(p.client_po)}.` : ''}</p>` : ''}<table class="sign"><tr><td>For ${esc(s.company || 'the client')}<br><br>Signature ______________________<br>Name and title ___________________<br>Date ___________</td><td>For Griffin Consulting<br><br>Signature ______________________<br>Name and title ___________________<br>Date ___________</td></tr></table>`;
   return html;
 }
@@ -84,7 +85,7 @@ export function deliverableHtml(d, s, proposalLabel) {
     html = `${letterhead('Deliverable', `${d.number} v${d.version}`, `<p>${esc(d.status)}</p>`)}<section class="to">${addr(s)}</section><h2>${esc(d.title)}</h2>
       <table class="kv"><tr><th>Type</th><td>${esc(d.type)}</td><th>Phase</th><td>${esc(d.phase || '–')}</td></tr><tr><th>Proposal</th><td>${esc(proposalLabel || '–')}</td><th>Format</th><td>${esc(d.format || '–')}</td></tr>
       <tr><th>Submitted</th><td>${d.submitted_at ? esc(when(d.submitted_at)) : 'Not yet'}</td><th>Review due</th><td>${d.review_due ? esc(day(d.review_due)) : '–'}</td></tr>${d.location ? `<tr><th>File</th><td colspan="3">${esc(d.location)}</td></tr>` : ''}</table>
-      <h3>Purpose</h3>${para(d.purpose)}<h3>Summary</h3>${para(d.summary)}<h3>Contents</h3><ul>${esc(d.contents || '').split('\n').filter(Boolean).map((x) => `<li>${x}</li>`).join('')}</ul>
+      ${d.purpose ? `<h3>Purpose</h3>${para(d.purpose)}` : ''}${d.summary ? `<h3>Summary</h3>${para(d.summary)}` : ''}${d.contents ? `<h3>Contents</h3><ul>${esc(d.contents).split('\n').filter(Boolean).map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
       ${d.type === DESIGN_TYPE ? printDesign(d) : ''}
       ${PROV_TYPES.includes(d.type) && d.provisioning && Object.keys(d.provisioning).length ? provisioningHtml(d.provisioning) : ''}
       <h3>Acceptance criteria</h3><ul>${esc(d.acceptance_criteria || '').split('\n').filter(Boolean).map((x) => `<li>${x}</li>`).join('')}</ul>

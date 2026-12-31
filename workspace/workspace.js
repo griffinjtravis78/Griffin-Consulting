@@ -1,6 +1,6 @@
 // Griffin Consulting Workspace
 import { api } from './api.js?v=3';
-import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet } from './print.js?v=2';
+import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet } from './print.js?v=3';
 
 // ---------------------------------------------------------------- lists used across the app
 const STATUSES = ['New', 'Attempted', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiating', 'Customer', 'Nurture', 'Lost', 'Past Customer'];
@@ -899,7 +899,7 @@ function readProvisioning(form) {
 function historyCard(id) {
   const ev = S.events.filter((e) => e.doc_id === id);
   if (!ev.length) return '';
-  return `<section class="card"><h2>Review history</h2><p class="small mute">The client sees this same history in the portal.</p><div class="hist">${ev.map((e) => `<div class="ev ${e.side}"><div><span class="side">${e.side === 'client' ? 'Client' : 'Griffin Consulting'}</span><br><span class="small mute">${esc(when(e.at))}</span></div>
+  return `<section class="card"><h2>Review history</h2><p class="small mute">The client sees this same history in the portal.</p><div class="hist">${ev.map((e) => `<div class="ev by-${e.side}"><div><span class="evside">${e.side === 'client' ? 'Client' : 'Griffin Consulting'}</span><br><span class="small mute">${esc(when(e.at))}</span></div>
     <div><b>${esc(e.event)}</b>${e.version ? ` <span class="pill">${esc(e.version)}</span>` : ''} <span class="small mute">by ${esc(e.by_name || '')}</span>${e.note ? `<p style="white-space:pre-wrap">${esc(e.note)}</p>` : ''}</div></div>`).join('')}</div></section>`;
 }
 // ---- client portal access on a company page

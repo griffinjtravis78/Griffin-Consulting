@@ -106,7 +106,7 @@ section h3{margin-top:6px;color:var(--gold-ink)}
 }
 /* review history and portal */
 .hist{display:grid;gap:0}.hist .ev{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.hist .ev:last-child{border:0}
-.hist .side{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}.hist .client .side{color:var(--ok)}.hist .staff .side{color:var(--gold-ink)}
+.hist .evside{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}.hist .by-client .evside{color:var(--ok)}.hist .by-staff .evside{color:var(--gold-ink)}
 .steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.steps span{flex:1 1 110px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-size:13px;color:var(--mute)}
 .steps span.done{background:var(--tint);color:var(--gold-ink);border-color:var(--gold);font-weight:600}.steps span.now{border-color:var(--gold);color:var(--ink);font-weight:700}
 .choice{display:grid;gap:8px}.choice label{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer}.choice input{width:18px;height:18px;min-height:0;margin-top:2px;accent-color:var(--gold)}

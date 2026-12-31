@@ -2,7 +2,7 @@
 // Clients see only their own organization's records; the database functions portal_* decide what they can see and do.
 import { createClient } from '../academy/assets/vendor/supabase.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../academy/assets/js/config.js';
-import { esc, money, day, when, pver, qtyText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet, GC } from '../workspace/print.js?v=2';
+import { esc, money, day, when, pver, qtyText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet, GC } from '../workspace/print.js?v=3';
 
 const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
@@ -60,7 +60,7 @@ const label = { proposal: 'Proposal', deliverable: 'Deliverable', invoice: 'Invo
 const docTitle = (kind, id) => { const r = D[`${kind}s`].find((x) => x.id === id); return !r ? '' : kind === 'proposal' ? pver(r) : kind === 'deliverable' ? `${r.number} v${r.version}` : r.number; };
 function history(id) {
   const ev = events(id); if (!ev.length) return '';
-  return `<section class="card"><h2>Review history</h2><div class="hist">${ev.map((e) => `<div class="ev ${e.side}"><div><span class="side">${e.side === 'client' ? 'Your organization' : 'Griffin Consulting'}</span><br><span class="small mute">${esc(when(e.at))}</span></div>
+  return `<section class="card"><h2>Review history</h2><div class="hist">${ev.map((e) => `<div class="ev by-${e.side}"><div><span class="evside">${e.side === 'client' ? 'Your organization' : 'Griffin Consulting'}</span><br><span class="small mute">${esc(when(e.at))}</span></div>
     <div><b>${esc(e.event)}</b>${e.version ? ` <span class="pill">${esc(e.version)}</span>` : ''} <span class="small mute">by ${esc(e.by_name || '')}</span>${e.note ? `<p style="white-space:pre-wrap">${esc(e.note)}</p>` : ''}</div></div>`).join('')}</div></section>`;
 }
 
@@ -89,8 +89,8 @@ const PAGES = {
       <section class="card"><h2>Needs your attention</h2>${needs.join('') || '<p class="empty">Nothing is waiting for you right now.</p>'}</section>
       <h2 style="margin:22px 0 10px">Your engagements</h2><div class="stack">${tracks.join('') || '<p class="mute">No engagements yet.</p>'}</div>`;
   },
-  proposals: () => list('Proposals', D.proposals, ['Number', 'Title', 'Total', 'Status'], (p) => [`<a href="#proposal-${p.id}"><b>${esc(pver(p))}</b></a>`, esc(p.title), money(p.total), pill(p.status === 'Sent' ? 'Waiting for you' : p.status)]),
-  deliverables: () => list('Deliverables', D.deliverables, ['Number', 'Title', 'Review', 'Status'], (d) => [`<a href="#deliverable-${d.id}"><b>${esc(d.number)} v${esc(d.version)}</b></a>`, esc(d.title),
+  proposals: () => list('Proposals', D.proposals, ['Number', 'Title', 'Total', 'Status'], (p) => [`<a href="#proposal-${p.id}"><b>${esc(pver(p))}</b></a>`, `<a href="#proposal-${p.id}">${esc(p.title)}</a>`, money(p.total), pill(p.status === 'Sent' ? 'Waiting for you' : p.status)]),
+  deliverables: () => list('Deliverables', D.deliverables, ['Number', 'Title', 'Review', 'Status'], (d) => [`<a href="#deliverable-${d.id}"><b>${esc(d.number)} v${esc(d.version)}</b></a>`, `<a href="#deliverable-${d.id}">${esc(d.title)}</a>`,
     d.status === 'Submitted' ? `Respond by ${esc(day(d.review_due))}` : d.decision_date ? esc(day(d.decision_date)) : '–', pill(d.status === 'Submitted' ? 'Waiting for you' : d.status)]),
   invoices: () => list('Invoices', D.invoices, ['Number', 'Project', 'Due', 'Balance', 'Status'], (i) => [`<a href="#invoice-${i.id}"><b>${esc(i.number)}</b></a>`, esc(i.project || ''), esc(day(i.due_date)), money(i.balance), pill(overdue(i) ? 'Overdue' : i.status)]),
   files() {
