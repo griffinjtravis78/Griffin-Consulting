@@ -1,5 +1,6 @@
 // Griffin Consulting Workspace
-import { api } from './api.js?v=2';
+import { api } from './api.js?v=3';
+import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet } from './print.js?v=4';
 
 // ---------------------------------------------------------------- lists used across the app
 const STATUSES = ['New', 'Attempted', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiating', 'Customer', 'Nurture', 'Lost', 'Past Customer'];
@@ -41,7 +42,7 @@ const attempt = async (fn, btn) => {
 };
 
 // ---------------------------------------------------------------- state
-const EMPTY = () => ({ staff: [], companies: [], contacts: [], links: [], outbox: [], leads: [], mailboxes: [], recent: [], rates: [], proposals: [], plines: [], deliverables: [], invoices: [], ilines: [], payments: [] });
+const EMPTY = () => ({ events: [], access: [], staff: [], companies: [], contacts: [], links: [], outbox: [], leads: [], mailboxes: [], recent: [], rates: [], proposals: [], plines: [], deliverables: [], invoices: [], ilines: [], payments: [] });
 let S = EMPTY();
 let me = null;                 // my crm_staff row
 const filt = { company: {}, contact: {}, pipe: 'company' };
@@ -50,7 +51,7 @@ const company = (id) => S.companies.find((c) => c.id === id);
 const contact = (id) => S.contacts.find((c) => c.id === id);
 const fullName = (c) => [c.first_name, c.last_name].filter(Boolean).join(' ');
 const label = (kind, r) => (kind === 'company' ? r.name : fullName(r));
-const staffName = (id) => S.staff.find((s) => s.user_id === id)?.name || (id ? 'Former staff' : 'System');
+const staffName = (id) => S.staff.find((s) => s.user_id === id)?.name || (id ? 'Client, through the portal' : 'System');
 const openLinks = (key, id) => S.links.filter((l) => l[key] === id && !l.ended_on);
 const companiesOf = (contactId) => openLinks('contact_id', contactId).map((l) => company(l.company_id)).filter(Boolean);
 const table = (kind) => (kind === 'company' ? 'crm_companies' : 'crm_contacts');
@@ -225,6 +226,8 @@ const PAGES = {
     <div class="stages">${STATUSES.slice(0, 7).map((s) => `<a href="#pipeline"><b>${count(s)}</b><span>${s}</span></a>`).join('')}</div>
     ${(() => { const rv = S.proposals.filter((p) => p.status === 'In review' && (staffCount() < 2 || (p.updated_by || p.created_by) !== me.user_id)), od = S.invoices.filter(overdue), out = S.invoices.filter((i) => ['Issued', 'Partially paid'].includes(i.status)).reduce((a, i) => a + Number(i.balance), 0);
       return rv.length || od.length || out ? `<p class="demo">${rv.length ? `${rv.length} ${rv.length === 1 ? 'proposal needs' : 'proposals need'} your approval. <a href="#proposals">Review</a>. ` : ''}${out ? `Outstanding invoices: ${money(out)}${od.length ? `, ${od.length} overdue` : ''}. <a href="#invoices">Invoices</a>` : ''}</p>` : ''; })()}
+    ${(() => { const ev = S.events.filter((e) => e.side === 'client' && Date.now() - new Date(e.at) < 14 * 864e5).slice(-6).reverse();
+      return ev.length ? `<section class="card" style="margin-bottom:16px"><h2>From the client portal</h2>${ev.map((e) => { const href = `#${e.kind}-${e.doc_id}`; return `<div class="item"><div><a href="${href}"><b>${esc(e.event)}</b></a> <span class="small mute">${esc(e.by_name || '')}, ${esc(coName(e.company_id))}, ${esc(when(e.at))}</span>${e.note ? `<p class="small">${esc(e.note)}</p>` : ''}</div></div>`; }).join('')}</section>` : ''; })()}
     ${S.leads.length ? `<p class="demo">${S.leads.length} new website ${S.leads.length === 1 ? 'lead' : 'leads'} waiting. <a href="#inbox">Review</a></p>` : ''}
     <div class="home"><div class="stack"><section class="card"><h2>Follow-ups due</h2>${due.map((x) => line(x, `<span class="${x.r.follow_up < today ? 'late' : ''}">${day(x.r.follow_up)}</span> ${esc(x.r.follow_up_note)}`)).join('') || '<p class="empty">Nothing due today.</p>'}</section>
       ${soon.length ? `<section class="card"><h2>Coming up</h2>${soon.map((x) => line(x, `${day(x.r.follow_up)} ${esc(x.r.follow_up_note)}`)).join('')}</section>` : ''}
@@ -320,7 +323,7 @@ function recordPage(kind, id) {
         <dt>Added</dt><dd>${when(r.created_at)}, ${esc(staffName(r.created_by))}</dd></dl><button class="link" data-audit style="margin-top:12px">Change history</button></details>
       <section class="card"><h2>Follow-up</h2><form class="stack" data-follow style="margin-top:10px"><div class="two"><label>Date<input type="date" name="d" value="${esc(r.follow_up)}"></label><label>Note<input name="n" value="${esc(r.follow_up_note)}"></label></div><div class="row"><button class="btn sm">Save follow-up</button>${r.follow_up ? '<button type="button" class="btn sm" data-fdone>Mark done</button>' : ''}</div></form></section>
       <details class="card" open data-keep="links"><summary>${kind === 'company' ? 'Contacts' : 'Companies'} (${links.length})</summary>${links.map(linkRow).join('') || '<p class="mute">None attached.</p>'}
-        <div class="row" style="margin-top:12px"><button class="btn sm" data-attach>Attach ${other}</button>${kind === 'company' ? '<button class="btn sm" data-newhere>New contact here</button>' : ''}</div>${past.length ? `<h3 style="margin-top:16px">Past</h3>${past.map(linkRow).join('')}` : ''}</details>${docsCard(kind, id)}</div>
+        <div class="row" style="margin-top:12px"><button class="btn sm" data-attach>Attach ${other}</button>${kind === 'company' ? '<button class="btn sm" data-newhere>New contact here</button>' : ''}</div>${past.length ? `<h3 style="margin-top:16px">Past</h3>${past.map(linkRow).join('')}` : ''}</details>${docsCard(kind, id)}${kind === 'company' ? portalCard(id) : ''}</div>
       <div class="stack"><section class="card"><div class="tabs">${['comment', 'call', 'email', 'text', 'fax', 'meeting'].map((t) => `<button data-tab="${t}" aria-pressed="${rec.tab === t}">${TYPES[t]}</button>`).join('')}</div><form data-compose class="stack">${composer(kind, r)}</form></section>
         <div class="row"><h2>History</h2><select data-hfilter aria-label="Show" style="width:auto;min-height:34px;padding:4px 8px">${options(Object.entries(TYPES).map(([k, v]) => [k, v + 's'].map((x) => x.replace('Statuss', 'Status changes').replace('Faxs', 'Faxes').replace('Links', 'Attach and detach'))), rec.filter, 'Everything')}</select><span class="right row"><button class="btn sm" data-all="1">Expand all</button><button class="btn sm" data-all="">Collapse all</button></span></div>
         <div data-timeline>${rec.id === id ? timelineHtml(rec.items.filter((a) => !rec.filter || a.type === rec.filter), false, id) : '<p class="loading">Loading…</p>'}</div></div></div>`;
@@ -481,7 +484,6 @@ async function connectGmail() {
 
 // ---------------------------------------------------------------- proposals, deliverables and invoices
 // Numbers, statuses, totals and approvals are set by the database (supabase/002_documents.sql); these pages only fill in fields.
-const money = (n) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const hrs = (n) => `${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} hrs`;
 const PHASES = ['Analysis', 'Design', 'Development', 'Implementation', 'Evaluation'];
 const ENGAGEMENTS = ['Training needs analysis', 'Learning architecture and curriculum design', 'Custom course and training material development', 'eLearning development',
@@ -492,24 +494,18 @@ const SCHEDULES = ['30 / 40 / 30', '50 / 50', '25 / 50 / 25', '100 percent on co
 const TERMS = ['Due on receipt', 'Net 15', 'Net 30', 'Net 45', 'Net 60'];
 const TRAVEL = ['Billed at cost, GSA per diem', 'Included in the hourly rate', 'Not applicable (virtual)'];
 const MILESTONES = ['Kickoff / deposit', 'Milestone 2', 'Milestone 3', 'Final delivery', 'Monthly'];
-const DTYPES = ['Training needs analysis report', 'Performance baseline report', 'Stakeholder map and personas', 'Learning blueprint / design document', 'Storyboard', 'Facilitator guide',
+const DTYPES = ['LMS seat provisioning', 'Training needs analysis report', 'Performance baseline report', 'Stakeholder map and personas', 'Learning blueprint / design document', 'Storyboard', 'Facilitator guide',
   'Participant guide', 'eLearning module (SCORM)', 'Job aid / quick reference', 'Assessment', 'Change management plan', 'LMS configuration', 'DAP walkthroughs', 'Evaluation report', 'ROI study', 'Dashboard', 'Other'];
 const DFORMATS = ['PDF', 'Word document', 'PowerPoint', 'SCORM 1.2 package', 'SCORM 2004 package', 'Video', 'Web link', 'Other'];
-const CHECKS = [['proofread', 'Proofread for spelling, grammar and consistency'], ['brand', 'Griffin Consulting and client branding applied'], ['links', 'Links, navigation and references work'],
-  ['alt_text', 'Images have alternative text'], ['captions', 'Video and audio have captions or transcripts'], ['contrast', 'Color contrast meets WCAG 2.1 AA'],
-  ['headings', 'Headings, lists and tables are properly structured'], ['keyboard', 'Works by keyboard and screen reader (Section 508)'], ['plain_language', 'Plain language at the audience\'s reading level'],
-  ['sme_review', 'Subject matter expert review completed'], ['tested', 'Tested where it will be used (LMS, browser or device)']];
 const STD = {
   out_of_scope: 'Work not listed under Scope of work and Investment, including: translation; professional voice-over and video production; LMS licensing fees; travel beyond what is listed; more review cycles than stated below; and changes to approved content after sign-off. Any of these can be added by a written change order.',
   assumptions: 'The client names one point of contact with authority to approve deliverables.\nThe client provides subject matter experts, source documents and system access within 5 business days of a request.\nThe client returns consolidated feedback within the review window; deliverables not reviewed within 10 business days are deemed accepted.\nAll course materials meet WCAG 2.1 AA and Section 508.\nGriffin Consulting keeps ownership of its pre-existing tools and templates; the client owns the final deliverables once paid in full.\nEither party may cancel with 14 days\' written notice; work completed to that date is billed.\nThis proposal is governed by the laws of the State of Missouri.',
   acceptance: 'Matches the approved scope and the design document.\nContent is accurate, as confirmed by the client\'s subject matter expert.\nMeets WCAG 2.1 AA and Section 508.\nWorks in the client\'s environment (LMS, browsers and devices named in the proposal).',
 };
-const GC = { name: 'Griffin Consulting', motto: 'Strategy | Performance | People', dba: 'Griffin Consulting is a business of Griffin Property and Holdings LLC', street: '604 Nelson Drive', city: 'Jefferson City, MO 65101', phone: '417-438-4173', web: 'griffinconsult.solutions', ids: 'UEI DCJ4YLLVDPZ4 | CAGE 18L39 | Native American-owned and veteran-owned' };
 
 const proposal = (id) => S.proposals.find((p) => p.id === id);
 const invoice = (id) => S.invoices.find((p) => p.id === id);
 const deliverable = (id) => S.deliverables.find((p) => p.id === id);
-const pver = (p) => `${p.number} v${(p.revision || 0) + 1}.0`;
 const overdue = (i) => ['Issued', 'Partially paid'].includes(i.status) && i.due_date && i.due_date < dayKey() && i.balance > 0;
 const invStatus = (i) => (overdue(i) ? 'Overdue' : i.status);
 const docPill = (s) => `<span class="pill${['Declined', 'Void', 'Overdue', 'Revise and resubmit', 'Expired', 'Withdrawn'].includes(s) ? ' bad' : ['Accepted', 'Paid', 'Accepted with minor changes'].includes(s) ? ' ok' : ''}">${esc(s)}</span>`;
@@ -558,51 +554,72 @@ function wireClient(form) {
 
 // ---- lines: hours x hourly rate, service from the rate card
 function rateOptions(sel) {
-  return PHASES.concat(['Support']).map((ph) => `<optgroup label="${ph}">${S.rates.filter((r) => r.phase === ph).map((r) => `<option value="${esc(r.code)}"${r.code === sel ? ' selected' : ''}>${esc(r.service)}</option>`).join('')}</optgroup>`).join('');
+  const group = (label, list) => `<optgroup label="${label}">${list.map((r) => `<option value="${esc(r.code)}"${r.code === sel ? ' selected' : ''}>${esc(r.service)}</option>`).join('')}</optgroup>`;
+  return PHASES.concat(['Support']).map((ph) => group(ph, S.rates.filter((r) => r.phase === ph && r.unit === 'hour'))).join('') + group('LMS seats', S.rates.filter((r) => r.unit !== 'hour'));
 }
+// months in a seat term, partial months rounded up (matches the database)
+function termMonths(a, b) {
+  if (!a || !b || b < a) return 0;
+  const [y1, m1, d1] = a.split('-').map(Number), e = new Date(b + 'T00:00:00'); e.setDate(e.getDate() + 1);
+  let m = (e.getFullYear() - y1) * 12 + (e.getMonth() + 1 - m1); if (e.getDate() < d1) m -= 1;
+  const anchor = new Date(y1, m1 - 1 + m, d1);
+  return Math.max(1, m + (e > anchor ? 1 : 0));
+}
+const unitOf = (code) => rate(code)?.unit || 'hour';
+const lineAmount = (l) => (l.hours || 0) * (l.rate || 0) * (l.unit === 'seat_month' ? termMonths(l.term_start, l.term_end) || 1 : 1);
+const rateHint = (r) => (r ? `${esc(r.phase)}. ${r.unit === 'hour' ? 'Typical' : 'Pricing'}: ${esc(r.typical_hours)}` : '');
 function lineRow(kind, l, locked) {
-  const r = rate(l.code), out = r && l.rate && (l.rate < r.min_rate || l.rate > r.max_rate);
+  const r = rate(l.code), u = r?.unit || l.unit || 'hour', out = r && l.rate && (l.rate < r.min_rate || l.rate > r.max_rate), dis = locked ? 'disabled' : '';
+  const seat = u !== 'hour', mo = u === 'seat_month' ? termMonths(l.term_start, l.term_end) : 0;
   return `<tr data-line="${esc(l.id || '')}">
-    ${kind === 'invoice' ? `<td><input type="date" name="work_date" value="${esc(l.work_date || '')}" aria-label="Date" ${locked ? 'disabled' : ''}></td>` : ''}
-    <td><select name="code" aria-label="Service" required ${locked ? 'disabled' : ''}><option value="">Choose a service…</option>${rateOptions(l.code)}</select>
-      <span class="small mute" data-hint>${r ? `${esc(r.phase)}. Typical: ${esc(r.typical_hours)}` : ''}</span></td>
-    <td><input name="description" value="${esc(l.description || '')}" aria-label="Description" required ${locked ? 'disabled' : ''}></td>
-    ${kind === 'proposal' ? `<td><select name="milestone" aria-label="Billed at" ${locked ? 'disabled' : ''}>${options(MILESTONES, l.milestone, '–')}</select></td>` : ''}
-    <td><input type="number" name="hours" value="${esc(l.hours ?? '')}" min="0.25" max="5000" step="0.25" aria-label="Hours" required ${locked ? 'disabled' : ''}></td>
-    <td><input type="number" name="rate" value="${esc(l.rate ?? '')}" min="1" max="1000" step="1" aria-label="Rate per hour" required ${locked ? 'disabled' : ''}>
-      <input name="rate_note" value="${esc(l.rate_note || '')}" placeholder="Reason for this rate" aria-label="Reason for this rate" ${out ? 'required' : 'hidden'} ${locked ? 'disabled' : ''}></td>
-    <td class="num" data-amt>${l.hours && l.rate ? money(l.hours * l.rate) : '–'}</td>
+    ${kind === 'invoice' ? `<td><input type="date" name="work_date" value="${esc(l.work_date || '')}" aria-label="Date" ${dis}></td>` : ''}
+    <td><select name="code" aria-label="Service" required ${dis}><option value="">Choose a service…</option>${rateOptions(l.code)}</select>
+      <span class="small mute" data-hint>${rateHint(r)}</span></td>
+    <td><input name="description" value="${esc(l.description || '')}" aria-label="Description" required ${dis}>
+      <div class="term" data-term ${seat ? '' : 'hidden'}><span class="small mute">LMS seats active</span><input type="date" name="term_start" value="${esc(l.term_start || '')}" aria-label="LMS seats active from" ${seat ? 'required' : ''} ${dis}>
+      <span class="small mute">to</span><input type="date" name="term_end" value="${esc(l.term_end || '')}" aria-label="LMS seats active through" ${seat ? 'required' : ''} ${dis}><span class="small mute" data-months>${mo ? `${mo} mo` : ''}</span></div></td>
+    ${kind === 'proposal' ? `<td><select name="milestone" aria-label="Billed at" ${dis}>${options(MILESTONES, l.milestone, '–')}</select></td>` : ''}
+    <td><input type="number" name="hours" value="${esc(l.hours ?? '')}" min="${seat ? 1 : 0.25}" max="100000" step="${seat ? 1 : 0.25}" aria-label="Quantity" required ${dis}><span class="small mute" data-unit>${u === 'hour' ? 'hours' : 'seats'}</span></td>
+    <td><input type="number" name="rate" value="${esc(l.rate ?? '')}" min="0.01" max="1000" step="0.01" aria-label="Rate" required ${dis}><span class="small mute" data-per>${u === 'hour' ? 'per hour' : u === 'seat' ? 'per seat' : 'per seat per month'}</span>
+      <input name="rate_note" value="${esc(l.rate_note || '')}" placeholder="Reason for this rate" aria-label="Reason for this rate" ${out ? 'required' : 'hidden'} ${dis}></td>
+    <td class="num" data-amt>${l.hours && l.rate ? money(lineAmount({ ...l, unit: u })) : '–'}</td>
     <td>${locked ? '' : '<button type="button" class="btn sm" data-rmline aria-label="Remove line">Remove</button>'}</td></tr>`;
 }
 function linesTable(kind, lines, locked) {
-  return `<div class="lines"><table><thead><tr>${kind === 'invoice' ? '<th>Date</th>' : ''}<th>Service (rate card)</th><th>Description</th>${kind === 'proposal' ? '<th>Billed at</th>' : ''}<th>Qty (hours)</th><th>Rate (per hour)</th><th class="num">Amount</th><th></th></tr></thead>
+  return `<div class="lines"><table><thead><tr>${kind === 'invoice' ? '<th>Date</th>' : ''}<th>Service (rate card)</th><th>Description</th>${kind === 'proposal' ? '<th>Billed at</th>' : ''}<th>Qty</th><th>Rate</th><th class="num">Amount</th><th></th></tr></thead>
     <tbody data-lines="${kind}">${lines.map((l) => lineRow(kind, l, locked)).join('')}</tbody></table></div>
-    ${locked ? '' : `<button type="button" class="btn sm" data-addline="${kind}" style="margin-top:10px">Add line</button>`}<p class="small mute" style="margin-top:6px">Rate card range is $95 to $150 an hour; outside it, give a reason. Standard planning rate $110.</p>`;
+    ${locked ? '' : `<button type="button" class="btn sm" data-addline="${kind}" style="margin-top:10px">Add line</button>`}<p class="small mute" style="margin-top:6px">Hourly work: $95 to $150 an hour, standard $110. A seat is one provisioned seat in an LMS (under LMS seats in the service list), priced per seat or per seat per month, with the dates the seats are active; monthly seats are billed for each month of that term. Outside a range, give a reason.</p>`;
 }
 function readLines(form) {
   return $$('[data-line]', form).map((tr, i) => {
-    const g = (n) => $(`[name="${n}"]`, tr)?.value ?? '';
-    return { id: tr.dataset.line || null, sort: i, code: g('code') || null, description: g('description').trim(), milestone: tidy(g('milestone')), work_date: tidy(g('work_date')),
-      hours: g('hours') === '' ? null : Number(g('hours')), rate: g('rate') === '' ? null : Number(g('rate')), rate_note: tidy(g('rate_note')), phase: rate(g('code'))?.phase || null };
+    const g = (n) => $(`[name="${n}"]`, tr)?.value ?? '', code = g('code') || null, unit = unitOf(code);
+    return { id: tr.dataset.line || null, sort: i, code, unit, description: g('description').trim(), milestone: tidy(g('milestone')), work_date: tidy(g('work_date')),
+      hours: g('hours') === '' ? null : Number(g('hours')), rate: g('rate') === '' ? null : Number(g('rate')), rate_note: tidy(g('rate_note')), phase: rate(code)?.phase || null,
+      term_start: unit === 'hour' ? null : tidy(g('term_start')), term_end: unit === 'hour' ? null : tidy(g('term_end')) };
   });
 }
 function wireLines(form, kind, after) {
   const body = $(`[data-lines="${kind}"]`, form); if (!body) return;
   const recalc = () => {
     let sum = 0, h = 0;
-    $$('[data-line]', body).forEach((tr) => {
-      const hours = Number($('[name=hours]', tr).value || 0), r = Number($('[name=rate]', tr).value || 0), card = rate($('[name=code]', tr).value);
-      $('[data-amt]', tr).textContent = hours && r ? money(hours * r) : '–'; sum += hours * r; h += hours;
-      const note = $('[name=rate_note]', tr), out = card && r && (r < card.min_rate || r > card.max_rate);
+    readLines(form).forEach((l, n) => {
+      const tr = $$('[data-line]', body)[n], card = rate(l.code), amt = lineAmount(l);
+      $('[data-amt]', tr).textContent = l.hours && l.rate ? money(amt) : '–'; sum += amt; if (l.unit === 'hour') h += l.hours || 0;
+      const mo = l.unit === 'seat_month' ? termMonths(l.term_start, l.term_end) : 0; $('[data-months]', tr).textContent = mo ? `${mo} mo` : '';
+      const note = $('[name=rate_note]', tr), out = card && l.rate && (l.rate < card.min_rate || l.rate > card.max_rate);
       note.hidden = !out && !note.value; note.required = !!out;
     });
     after?.(sum, h);
   };
   body.addEventListener('change', (e) => {
-    if (e.target.name !== 'code') return;
+    if (e.target.name !== 'code') return recalc();
     const tr = e.target.closest('tr'), r = rate(e.target.value); if (!r) return;
     const d = $('[name=description]', tr); if (!d.value) d.value = r.service;
-    $('[name=rate]', tr).value = r.default_rate; $('[data-hint]', tr).textContent = `${r.phase}. Typical: ${r.typical_hours}`;
+    const seat = r.unit !== 'hour', q = $('[name=hours]', tr);
+    $('[name=rate]', tr).value = r.default_rate; $('[data-hint]', tr).innerHTML = rateHint(r);
+    $('[data-term]', tr).hidden = !seat; $$('[data-term] input', tr).forEach((x) => { x.required = seat; });
+    q.step = seat ? 1 : 0.25; q.min = seat ? 1 : 0.25; $('[data-unit]', tr).textContent = seat ? 'seats' : 'hours';
+    $('[data-per]', tr).textContent = r.unit === 'hour' ? 'per hour' : r.unit === 'seat' ? 'per seat' : 'per seat per month';
     recalc();
   });
   body.addEventListener('input', recalc);
@@ -615,12 +632,14 @@ function wireLines(form, kind, after) {
 }
 async function saveLines(table, key, parentId, lines, old) {
   for (const l of lines) {
-    if (!l.code || !l.description || !(l.hours > 0) || !(l.rate > 0)) throw new Error(`Line ${l.sort + 1}: choose a service and enter a description, hours and rate.`);
+    if (!l.code || !l.description || !(l.hours > 0) || !(l.rate > 0)) throw new Error(`Line ${l.sort + 1}: choose a service and enter a description, quantity and rate.`);
+    if (l.unit !== 'hour' && (!l.term_start || !l.term_end || l.term_end < l.term_start)) throw new Error(`Line ${l.sort + 1}: enter the dates the seats are active.`);
+    if (l.unit !== 'hour' && !Number.isInteger(l.hours)) throw new Error(`Line ${l.sort + 1}: seats must be a whole number.`);
   }
   const keep = new Set(lines.map((l) => l.id).filter(Boolean));
   for (const o of old) if (!keep.has(o.id)) await api.remove(table, 'id', o.id);
   for (const l of lines) {
-    const row = { sort: l.sort, code: l.code, description: l.description, phase: l.phase, hours: l.hours, rate: l.rate, rate_note: l.rate_note };
+    const row = { sort: l.sort, code: l.code, description: l.description, phase: l.phase, hours: l.hours, rate: l.rate, rate_note: l.rate_note, unit: l.unit, term_start: l.term_start, term_end: l.term_end };
     if (table === 'crm_proposal_lines') row.milestone = l.milestone; else row.work_date = l.work_date;
     if (l.id) await api.update(table, l.id, row); else await api.insert(table, { ...row, [key]: parentId });
   }
@@ -686,7 +705,8 @@ function proposalPage(id) {
     <span class="right row">${isNew ? '' : `<button class="btn" data-print="proposal">Print or save PDF</button><button class="btn" data-audit>Change history</button>`}</span></div>
     ${!isNew && p.status === 'In review' && staffCount() > 1 && (p.updated_by || p.created_by) === me.user_id ? '<p class="demo">Waiting for a second staff member to approve.</p>' : ''}
     ${locked ? `<p class="demo">This proposal is ${esc(p.status.toLowerCase())} and locked${p.status === 'Sent' ? `. Valid until ${esc(day(p.valid_until))}` : ''}. ${['Sent', 'Declined', 'Expired'].includes(p.status) ? 'Choose Revise to make changes as the next version.' : ''}</p>` : ''}
-    ${p.decision_note ? `<p class="small mute">Note: ${esc(p.decision_note)}</p>` : ''}
+    ${p.signed_name ? `<p class="small"><b>Signed by the client</b> in the portal: ${esc(p.signed_name)}, ${esc(p.signed_title || '')}, ${esc(when(p.signed_at))}.</p>` : p.decision_note ? `<p class="small mute">Note: ${esc(p.decision_note)}</p>` : ''}
+    ${p.client_po ? `<p class="small"><b>Client purchase order:</b> ${esc(p.client_po)}</p>` : ''}
     <form class="stack" data-docform="proposal" data-id="${esc(isNew ? '' : id)}" novalidate>
     <section class="card stack"><h2>1. Client</h2>${clientFields(p, locked)}</section>
     <section class="card stack"><h2>2. Engagement</h2><div class="two">
@@ -703,7 +723,7 @@ function proposalPage(id) {
       ${ta('summary', 'Executive summary', 'In two or three sentences: what the client gets and the result it leads to.')}
       ${ta('needs', 'Understanding of the client\'s needs', 'The problem, who it affects, what has been tried, and how success will be measured.')}
       ${ta('out_of_scope', 'Out of scope', '', 4)}${ta('assumptions', 'Assumptions and terms', '', 7)}</div></section>
-    <section class="card stack"><h2>4. Investment (hours x hourly rate)</h2>${linesTable('proposal', lines, locked)}
+    <section class="card stack"><h2>4. Investment</h2>${linesTable('proposal', lines, locked)}
       <div class="totals" data-totals><span>Hours <b data-t="h">${hrs(p.hours)}</b></span><span>Subtotal <b data-t="s">${money(p.subtotal)}</b></span><span>Discount <b data-t="d">${money(p.discount)}</b></span><span>Total <b data-t="t">${money(p.total)}</b></span></div></section>
     <section class="card stack"><h2>5. Payment and review terms</h2><div class="two">
       <label>Payment schedule<select name="payment_schedule" ${dis}>${options(SCHEDULES, p.payment_schedule)}</select></label>
@@ -718,7 +738,8 @@ function proposalPage(id) {
     ${p.status === 'Accepted' ? `<section class="card stack"><h2>Billing and delivery</h2><div class="row"><button class="btn gold" data-invfrom="${p.id}">Create invoice from this proposal</button><button class="btn" data-newdoc="deliverables" data-from="${p.id}">Add a deliverable</button></div>
       ${invs.length ? `<p class="small">Invoiced so far: ${money(invs.filter((i) => !['Draft', 'Void'].includes(i.status)).reduce((a, i) => a + Number(i.total), 0))} of ${money(p.total)}</p>` : ''}</section>` : ''}
     ${invs.length || dels.length ? `<section class="card"><h2>Linked records</h2>${invs.map((i) => `<div class="item"><div><a href="#invoice-${i.id}"><b>${esc(i.number || 'Draft invoice')}</b></a> <span class="small mute">${esc(i.project || '')}</span></div>${money(i.total)} ${docPill(invStatus(i))}</div>`).join('')}
-      ${dels.map((d) => `<div class="item"><div><a href="#deliverable-${d.id}"><b>${esc(d.number)} v${esc(d.version)}</b></a> ${esc(d.title)}</div>${docPill(d.status)}</div>`).join('')}</section>` : ''}`;
+      ${dels.map((d) => `<div class="item"><div><a href="#deliverable-${d.id}"><b>${esc(d.number)} v${esc(d.version)}</b></a> ${esc(d.title)}</div>${docPill(d.status)}</div>`).join('')}</section>` : ''}
+    ${isNew ? '' : historyCard(id)}`;
 }
 
 // ---- invoice page
@@ -740,7 +761,7 @@ function invoicePage(id) {
       <label>Payment terms<select name="terms" ${dis}>${options(TERMS, i.terms)}</select></label>
       <label>Invoice date<input type="date" name="invoice_date" value="${esc(i.invoice_date)}" ${dis}></label>
       <label>Service period<span class="row" style="flex-wrap:nowrap"><input type="date" name="period_start" value="${esc(i.period_start || '')}" aria-label="Period start" ${dis}><input type="date" name="period_end" value="${esc(i.period_end || '')}" aria-label="Period end" ${dis}></span></label></div></section>
-    <section class="card stack"><h2>Time billed (hours x hourly rate)</h2>${linesTable('invoice', lines, locked)}</section>
+    <section class="card stack"><h2>Time and LMS seats billed</h2>${linesTable('invoice', lines, locked)}</section>
     <section class="card stack"><h2>Totals</h2><div class="two">${money0('discount', 'Discount ($)', i.discount)}<label data-why ${Number(i.discount) ? '' : 'hidden'}>Reason for the discount<input name="discount_reason" value="${esc(i.discount_reason || '')}" ${dis}></label>
       ${money0('reimbursables', 'Reimbursable expenses, at cost ($)', i.reimbursables)}${money0('tax', 'Sales tax, if any ($)', i.tax)}
       <label class="wide">Notes on the invoice<textarea name="notes" rows="2" ${dis}>${esc(i.notes || '')}</textarea></label></div>
@@ -748,7 +769,8 @@ function invoicePage(id) {
     ${locked ? '' : `<div class="row"><button class="btn gold">${isNew ? 'Create draft' : 'Save draft'}</button>${isNew ? '' : '<button type="button" class="btn gold" data-iact="issue">Issue invoice</button><button type="button" class="btn bad" data-iact="void">Delete draft</button>'}</div>`}</form>
     ${!isNew && locked ? `<section class="card stack"><h2>Payments</h2>${pays.map((x) => `<div class="item"><div><b>${money(x.amount)}</b> ${esc(x.method)} ${esc(x.reference || '')} <span class="small mute">${esc(day(x.received_on))}, recorded by ${esc(staffName(x.created_by))}</span>
         ${x.reversed_at ? `<p class="small late">Reversed: ${esc(x.reverse_reason)}</p>` : ''}</div>${x.reversed_at ? '' : `<button class="btn sm" data-reverse="${x.id}">Reverse</button>`}</div>`).join('') || '<p class="mute">No payments yet.</p>'}
-      <div class="row">${['Issued', 'Partially paid'].includes(i.status) ? '<button class="btn gold" data-iact="pay">Record a payment</button>' : ''}${i.status !== 'Void' ? '<button class="btn bad" data-iact="void">Void invoice</button>' : ''}</div></section>` : ''}`;
+      <div class="row">${['Issued', 'Partially paid'].includes(i.status) ? '<button class="btn gold" data-iact="pay">Record a payment</button>' : ''}${i.status !== 'Void' ? '<button class="btn bad" data-iact="void">Void invoice</button>' : ''}</div></section>` : ''}
+    ${isNew ? '' : historyCard(id)}`;
 }
 
 // ---- deliverable page
@@ -778,16 +800,16 @@ function deliverablePage(id) {
       <p class="small mute">Versioning: minor (1.1) for corrections, major (2.0) for a new edition after a client decision. The number is set by the Workspace.</p></section>
     <section class="card stack"><h2>Content</h2><div class="two">${ta('purpose', 'Purpose', 'Why this deliverable exists and who uses it.')}${ta('summary', 'Summary', 'What is in it and the key findings or design decisions.')}
       ${ta('contents', 'Contents', 'One item per line: sections, modules, files.', 4)}${ta('acceptance_criteria', 'Acceptance criteria', '', 4)}${ta('notes', 'Notes for the reviewer', 'Open questions, known limits.', 2)}</div></section>
-    ${designSection(d, dis)}
+    ${provisioningSection(d, dis)}${designSection(d, dis)}
     <section class="card stack"><h2>Quality and accessibility checklist</h2><p class="small mute">Every item must be done or not applicable before it can be submitted.</p>
       <div class="checks">${CHECKS.map(([k, l]) => `<label>${l}<select name="chk_${k}" ${dis}>${options([['', 'Not done'], ['true', 'Done'], ['na', 'Not applicable']], d.checklist?.[k] === true ? 'true' : d.checklist?.[k] || '')}</select></label>`).join('')}</div></section>
     ${locked ? '' : `<div class="row"><button class="btn gold">${isNew ? 'Create deliverable' : 'Save changes'}</button>${isNew ? '' : '<button type="button" class="btn gold" data-dact="submit">Submit for client review</button>'}</div>`}</form>
-    ${d.status === 'Submitted' ? `<section class="card stack"><h2>Client decision</h2><div class="row"><button class="btn gold" data-dact="decide">Record the client's decision</button>${d.deemed_accepted_on <= dayKey() ? '<button class="btn" data-dact="deemed">Mark deemed accepted</button>' : ''}</div></section>` : ''}`;
+    ${d.status === 'Submitted' ? `<section class="card stack"><h2>Client decision</h2><div class="row"><button class="btn gold" data-dact="decide">Record the client's decision</button>${d.deemed_accepted_on <= dayKey() ? '<button class="btn" data-dact="deemed">Mark deemed accepted</button>' : ''}</div><p class="small mute">Clients with portal access can record their decision themselves.</p></section>` : ''}
+    ${isNew ? '' : historyCard(id)}`;
 }
 
 
 // ---- design document (a deliverable of type "Learning blueprint / design document")
-const DESIGN_TYPE = 'Learning blueprint / design document';
 const BLOOM = ['Remember: identify, list, recall', 'Understand: explain, describe, summarize', 'Apply: demonstrate, use, complete', 'Analyze: compare, troubleshoot, distinguish', 'Evaluate: assess, decide, justify', 'Create: design, plan, produce'];
 const ACTIVITIES = ['Presentation / demonstration', 'Guided practice', 'Branching scenario', 'Software simulation', 'Case study', 'Role play', 'Group discussion', 'Knowledge check', 'Job aid walkthrough', 'Video'];
 const DCHOICES = {
@@ -850,20 +872,43 @@ function readDesign(form) {
   z.objectives = rows('[data-obj]', ['verb', 'text', 'measure']); z.modules = rows('[data-mod]', ['mod_title', 'objs', 'activity', 'minutes', 'assess']).map(({ mod_title: title, ...m }) => ({ title, ...m }));
   return z;
 }
-function printDesign(d) {
-  const z = d.design || {}, v = (x) => esc(x || '–');
-  const mins = (z.modules || []).reduce((a, m) => a + (m.minutes || 0), 0);
-  return `<h2>Design document${z.course ? `: ${esc(z.course)}` : ''}${z.code ? ` (${esc(z.code)})` : ''}</h2>
-    <h3>1. Business need and goals</h3><table class="kv"><tr><th>Business goal</th><td>${v(z.goal)}</td></tr><tr><th>Performance gap</th><td>${v(z.gap)}</td></tr><tr><th>Success measures</th><td>${v(z.metrics)}</td></tr></table>
-    <h3>2. Audience</h3><table class="kv"><tr><th>Primary audience</th><td>${v(z.audience)}</td><th>Prerequisites</th><td>${v(z.prereq)}</td></tr><tr><th>Reading level</th><td>${v(z.reading)}</td><th>Tone</th><td>${v(z.tone)}</td></tr><tr><th>Learner notes</th><td colspan="3">${v(z.learner_notes)}</td></tr></table>
-    <h3>3. Learning objectives</h3><table class="lines"><thead><tr><th>#</th><th>Objective</th><th>Level</th><th>Measured by</th></tr></thead><tbody>${(z.objectives || []).map((o, n) => `<tr><td>${n + 1}</td><td>${v(o.text)}</td><td>${v((o.verb || '').split(':')[0])}</td><td>${v(o.measure)}</td></tr>`).join('')}</tbody></table>
-    <h3>4. Delivery</h3><table class="kv"><tr><th>Modality</th><td>${v(z.modality)}</td><th>Seat time</th><td>${z.seat_time ? `${z.seat_time} minutes` : '–'}</td></tr><tr><th>Authoring tool</th><td>${v(z.tool)}</td><th>Tracking</th><td>${v(z.standard)}</td></tr>
-      <tr><th>Hosted in</th><td>${v(z.lms)}</td><th>Devices</th><td>${v(z.devices)}</td></tr><tr><th>Narration</th><td>${v(z.narration)}</td><th>Languages</th><td>${v(z.languages)}</td></tr></table>
-    <h3>5. Course outline</h3><table class="lines"><thead><tr><th>#</th><th>Module</th><th>Objectives</th><th>Main activity</th><th class="num">Minutes</th><th>Assessment</th></tr></thead><tbody>${(z.modules || []).map((m, n) => `<tr><td>${n + 1}</td><td>${v(m.title)}</td><td>${v(m.objs)}</td><td>${v(m.activity)}</td><td class="num">${m.minutes ?? ''}</td><td>${v(m.assess)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="4">Total</td><td class="num">${mins}</td><td></td></tr></tfoot></table>
-    <h3>6. Instructional and assessment strategy</h3>${para(z.strategy)}<table class="kv"><tr><th>Passing score</th><td>${v(z.passing)}</td><th>Attempts</th><td>${v(z.attempts)}</td></tr><tr><th>Assessment</th><td colspan="3">${v(z.assessment)}</td></tr></table>
-    <h3>7. Evaluation plan</h3><p>Levels measured: ${esc((z.kirk || []).join(', ') || '–')}</p>${para(z.evaluation)}
-    <h3>8. Accessibility, review and risks</h3><table class="kv"><tr><th>Accessibility</th><td>${v(z.access)}</td></tr><tr><th>Subject matter experts</th><td>${v(z.sme)}</td></tr><tr><th>Client approver</th><td>${v(z.approver)}</td></tr><tr><th>Review schedule</th><td>${v(z.review_plan)}</td></tr><tr><th>Risks</th><td>${v(z.risks)}</td></tr></table>`;
+
+// ---- LMS seats a deliverable provisions (a seat is always a provisioned seat in an LMS)
+const PROV = { platform: ['Griffin Academy', 'Client LMS', 'Canvas', 'Moodle', 'Oracle Learning', 'Cornerstone', 'Workday Learning', 'Other LMS'],
+  basis: ['Per course seat', 'Per seat per month'],
+  enrollment: ['Bulk upload (roster)', 'Self-registration code', 'Single sign-on', 'Manager assigns', 'Griffin Consulting enrolls'] };
+function provisioningSection(d, dis) {
+  const v = d.provisioning || {}, seatLines = d.proposal_id ? S.plines.filter((l) => l.proposal_id === d.proposal_id && l.unit !== 'hour') : [];
+  const sel = (k, l) => `<label>${l}<select name="pv_${k}" ${dis}>${options(PROV[k], v[k], 'Choose…')}</select></label>`;
+  return `<section class="card stack" data-prov ${PROV_TYPES.includes(d.type) ? '' : 'hidden'}><h2>LMS seats provisioned</h2>
+    ${seatLines.length && !dis ? `<label>Fill in from a seat line on the proposal<select data-fromseat><option value="">Choose…</option>${seatLines.map((l) => `<option value="${l.id}">${esc(l.description)}: ${esc(qtyText(l))}, ${esc(termText(l))}</option>`).join('')}</select></label>` : ''}
+    <div class="two">${sel('platform', 'LMS')}<label>Course or product<input name="pv_product" value="${esc(v.product || '')}" placeholder="HSP-120 Missouri Bartending" ${dis}></label>
+      <label>Seats<input type="number" name="pv_seats" min="1" step="1" value="${esc(v.seats ?? '')}" ${dis}></label>${sel('basis', 'Seat basis')}
+      <label>LMS seats active from<input type="date" name="pv_term_start" value="${esc(v.term_start || '')}" ${dis}></label><label>LMS seats active through<input type="date" name="pv_term_end" value="${esc(v.term_end || '')}" ${dis}></label>
+      ${sel('enrollment', 'How learners are enrolled')}<label>Client administrator<input name="pv_admin" value="${esc(v.admin || '')}" placeholder="Name and email" ${dis}></label>
+      <label class="wide">Notes<textarea name="pv_notes" rows="2" placeholder="Access codes go to the client administrator separately, never here." ${dis}>${esc(v.notes || '')}</textarea></label></div></section>`;
+}
+function readProvisioning(form) {
+  const v = {}; $$('[name^="pv_"]', form).forEach((x) => { const k = x.name.slice(3); v[k] = k === 'seats' ? (x.value === '' ? null : Number(x.value)) : x.value.trim(); });
+  if (v.term_start && v.term_end && v.term_end < v.term_start) throw new Error('The seats end before they start.');
+  if (v.seats !== null && v.seats !== undefined && !Number.isInteger(v.seats)) throw new Error('Seats must be a whole number.');
+  return v;
+}
+
+// ---- the review history staff and clients share
+function historyCard(id) {
+  const ev = S.events.filter((e) => e.doc_id === id);
+  if (!ev.length) return '';
+  return `<section class="card"><h2>Review history</h2><p class="small mute">The client sees this same history in the portal.</p><div class="hist">${ev.map((e) => `<div class="ev by-${e.side}"><div><span class="evside">${e.side === 'client' ? 'Client' : 'Griffin Consulting'}</span><br><span class="small mute">${esc(when(e.at))}</span></div>
+    <div><b>${esc(e.event)}</b>${e.version ? ` <span class="pill">${esc(e.version)}</span>` : ''} <span class="small mute">by ${esc(e.by_name || '')}</span>${e.note ? `<p style="white-space:pre-wrap">${esc(e.note)}</p>` : ''}</div></div>`).join('')}</div></section>`;
+}
+// ---- client portal access on a company page
+function portalCard(companyId) {
+  const list = S.access.filter((a) => a.company_id === companyId && a.active);
+  return `<details class="card" open data-keep="portal"><summary>Client portal access</summary>
+    <p class="small mute">People listed here can sign in at griffinconsult.solutions/portal with a Griffin Academy account that uses this email. They see this organization's sent proposals, submitted deliverables and issued invoices.</p>
+    ${list.map((a) => `<div class="item"><div><b>${esc(a.email)}</b>${a.contact_id && contact(a.contact_id) ? ` <span class="small mute">${esc(fullName(contact(a.contact_id)))}</span>` : ''}<p class="small mute">${a.last_seen ? `Last visit ${esc(when(a.last_seen))}` : 'Has not signed in yet'}</p></div><button class="btn sm" data-portaloff="${a.id}">Remove</button></div>`).join('') || '<p class="mute">Nobody yet.</p>'}
+    <div class="row" style="margin-top:12px"><button class="btn sm" data-portalon="${companyId}">Give portal access</button><a class="btn sm" href="../portal/index.html" target="_blank" rel="noopener">Open the portal</a></div></details>`;
 }
 
 // ---- documents on a company or contact page
@@ -898,7 +943,7 @@ async function saveDoc(form) {
     if (!row.discount_pct) row.discount_reason = null;
     const lines = readLines(form);
     if (!lines.length) throw new Error('Add at least one line.');
-    lines.forEach((l) => { if (!l.code || !l.description || !(l.hours > 0) || !(l.rate > 0)) throw new Error(`Line ${l.sort + 1}: choose a service and enter a description, hours and rate.`); });
+    lines.forEach((l) => { if (!l.code || !l.description || !(l.hours > 0) || !(l.rate > 0)) throw new Error(`Line ${l.sort + 1}: choose a service and enter a description, quantity and rate.`); });
     const saved = id ? await api.update('crm_proposals', id, row) : await api.insert('crm_proposals', row);
     await saveLines('crm_proposal_lines', 'proposal_id', saved.id, lines, S.plines.filter((l) => l.proposal_id === id));
     docDirty = false; await reload(); toast(id ? 'Proposal saved.' : `Proposal ${saved.number} created.`);
@@ -913,7 +958,7 @@ async function saveDoc(form) {
     if (!row.discount) row.discount_reason = null;
     const lines = readLines(form);
     if (!lines.length) throw new Error('Add at least one line.');
-    lines.forEach((l) => { if (!l.code || !l.description || !(l.hours > 0) || !(l.rate > 0)) throw new Error(`Line ${l.sort + 1}: choose a service and enter a description, hours and rate.`); });
+    lines.forEach((l) => { if (!l.code || !l.description || !(l.hours > 0) || !(l.rate > 0)) throw new Error(`Line ${l.sort + 1}: choose a service and enter a description, quantity and rate.`); });
     const saved = id ? await api.update('crm_invoices', id, row) : await api.insert('crm_invoices', row);
     await saveLines('crm_invoice_lines', 'invoice_id', saved.id, lines, S.ilines.filter((l) => l.invoice_id === id));
     docDirty = false; await reload(); toast(id ? 'Draft saved.' : 'Draft invoice created.');
@@ -924,6 +969,7 @@ async function saveDoc(form) {
       format: fval(form, 'format'), location: fval(form, 'location'), purpose: fval(form, 'purpose'), summary: fval(form, 'summary'), contents: fval(form, 'contents'),
       acceptance_criteria: fval(form, 'acceptance_criteria'), notes: fval(form, 'notes'), checklist };
     if (row.type === DESIGN_TYPE) row.design = readDesign(form);
+    if (PROV_TYPES.includes(row.type)) row.provisioning = readProvisioning(form);
     if (!id) { row.proposal_id = fval(form, 'proposal_id'); row.company_id = company_id || (row.proposal_id && proposal(row.proposal_id)?.company_id); }
     if (!id && !row.company_id) throw new Error('Choose a proposal or the client organization.');
     if (!row.title || !row.type) throw new Error('Enter the title and type.');
@@ -934,58 +980,15 @@ async function saveDoc(form) {
 }
 
 // ---- printing: a clean, letter-size page the browser can save as PDF
-function letterhead(kind, number, sub) {
-  return `<header class="lh"><div><img src="./assets/emblem.jpg" alt=""><div><b>${GC.name}</b><span>${GC.motto}</span></div></div><div class="r"><h1>${kind}</h1><p>${esc(number)}</p>${sub || ''}</div></header>
-    <p class="from">${GC.street}, ${GC.city} | ${GC.phone} | ${GC.web}<br>${GC.ids}</p>`;
-}
 const snapOrLive = (r) => r.client || JSON.parse(JSON.stringify((() => { const c = company(r.company_id) || {}, k = contact(r.contact_id);
   return { company: c.name, street: c.street, city: c.city, state: c.state, zip: c.zip, phone: c.phone, email: c.email, contact: k && fullName(k), title: k && (contactsAt(r.company_id).find((x) => x.c.id === k.id)?.title || k.position), contact_email: k && (k.company_email || k.personal_email) }; })()));
-const addr = (s) => `<b>${esc(s.company || '')}</b><br>${s.contact ? `Attention: ${esc(s.contact)}${s.title ? `, ${esc(s.title)}` : ''}<br>` : ''}${esc(s.street || '')}<br>${esc([[s.city, s.state].filter(Boolean).join(', '), s.zip].filter(Boolean).join(' '))}${s.contact_email ? `<br>${esc(s.contact_email)}` : ''}`;
-const para = (t) => esc(t || '').split(/\n+/).filter(Boolean).map((x) => `<p>${x}</p>`).join('');
 function printDoc(kind, id) {
-  let html = '';
-  if (kind === 'proposal') {
-    const p = proposal(id), s = snapOrLive(p), lines = S.plines.filter((l) => l.proposal_id === id);
-    const draft = !['Sent', 'Accepted', 'Declined', 'Expired'].includes(p.status);
-    html = `${draft ? '<p class="wm">DRAFT, NOT YET SENT</p>' : ''}${letterhead('Proposal', pver(p), `<p>${esc(day((p.sent_at || p.updated_at).slice(0, 10)))}</p>${p.valid_until ? `<p>Valid until ${esc(day(p.valid_until))}</p>` : `<p>Valid ${p.valid_days} days</p>`}`)}
-      <section class="to">${addr(s)}</section><h2>${esc(p.title)}</h2>
-      <table class="kv"><tr><th>Engagement</th><td>${esc(p.engagement_type || '–')}</td><th>Delivery</th><td>${esc(p.delivery_mode || '–')}</td></tr><tr><th>Audience</th><td>${esc(p.audience || '–')}${p.learners ? `, about ${p.learners} learners` : ''}</td><th>Timeline</th><td>${p.start_date ? esc(day(p.start_date)) : 'TBD'} to ${p.end_date ? esc(day(p.end_date)) : 'TBD'}</td></tr><tr><th>Phases</th><td colspan="3">${esc((p.phases || []).join(', ') || '–')}</td></tr></table>
-      <h3>Executive summary</h3>${para(p.summary)}<h3>Understanding of your needs</h3>${para(p.needs)}
-      <h3>Investment</h3><table class="lines"><thead><tr><th>Service</th><th>Billed at</th><th class="num">Hours</th><th class="num">Rate per hour</th><th class="num">Amount</th></tr></thead><tbody>
-      ${lines.map((l) => `<tr><td>${esc(l.description)}<br><span class="mute">${esc(l.phase || '')}</span></td><td>${esc(l.milestone || '')}</td><td class="num">${Number(l.hours).toLocaleString()}</td><td class="num">${money(l.rate)}</td><td class="num">${money(l.amount)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="2">Total hours</td><td class="num">${Number(p.hours).toLocaleString()}</td><td>Subtotal</td><td class="num">${money(p.subtotal)}</td></tr>${Number(p.discount) ? `<tr><td colspan="4">Discount (${Number(p.discount_pct)} percent): ${esc(p.discount_reason)}</td><td class="num">-${money(p.discount)}</td></tr>` : ''}<tr class="grand"><td colspan="4">Total investment</td><td class="num">${money(p.total)}</td></tr></tfoot></table>
-      <h3>Payment and review terms</h3><p>Payment schedule ${esc(p.payment_schedule)}, invoiced at each milestone, ${esc(p.payment_terms)}. Travel: ${esc(p.travel)}. Clients review each deliverable within ${p.review_days} business days; courses include ${p.review_cycles} review cycles and other deliverables one revision round. Changes in scope are handled by a written change order.</p>
-      <h3>Out of scope</h3>${para(p.out_of_scope)}<h3>Assumptions and terms</h3>${para(p.assumptions)}
-      <h3>Acceptance</h3><table class="sign"><tr><td>For ${esc(s.company || 'the client')}<br><br>Signature ______________________<br>Name and title ___________________<br>Date ___________</td><td>For Griffin Consulting<br><br>Signature ______________________<br>Name and title ___________________<br>Date ___________</td></tr></table>`;
-  } else if (kind === 'invoice') {
-    const i = invoice(id), s = snapOrLive(i), lines = S.ilines.filter((l) => l.invoice_id === id), p = i.proposal_id && proposal(i.proposal_id);
-    html = `${i.status === 'Draft' ? '<p class="wm">DRAFT, NOT YET ISSUED</p>' : i.status === 'Void' ? '<p class="wm">VOID</p>' : ''}${letterhead('Invoice', i.number || 'Draft', `<p>Date ${esc(day(i.invoice_date))}</p><p>Terms ${esc(i.terms)}</p>${i.due_date ? `<p><b>Due ${esc(day(i.due_date))}</b></p>` : ''}`)}
-      <section class="to">${addr(s)}</section>
-      <table class="kv"><tr><th>Project</th><td>${esc(i.project || '–')}</td><th>Proposal</th><td>${p ? esc(pver(p)) : '–'}</td></tr><tr><th>PO number</th><td>${esc(i.po_number || '–')}</td><th>Service period</th><td>${i.period_start ? `${esc(day(i.period_start))} to ${esc(day(i.period_end || i.period_start))}` : '–'}</td></tr></table>
-      <table class="lines"><thead><tr><th>Date</th><th>Description</th><th class="num">Qty (hours)</th><th class="num">Rate (per hour)</th><th class="num">Amount</th></tr></thead><tbody>
-      ${lines.map((l) => `<tr><td>${l.work_date ? esc(day(l.work_date)) : ''}</td><td>${esc(l.description)}</td><td class="num">${Number(l.hours).toLocaleString()}</td><td class="num">${money(l.rate)}</td><td class="num">${money(l.amount)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="2">Total hours</td><td class="num">${Number(i.hours).toLocaleString()}</td><td>Subtotal</td><td class="num">${money(i.subtotal)}</td></tr>
-      ${Number(i.discount) ? `<tr><td colspan="4">Discount: ${esc(i.discount_reason)}</td><td class="num">-${money(i.discount)}</td></tr>` : ''}${Number(i.reimbursables) ? `<tr><td colspan="4">Reimbursable expenses, at cost</td><td class="num">${money(i.reimbursables)}</td></tr>` : ''}${Number(i.tax) ? `<tr><td colspan="4">Sales tax</td><td class="num">${money(i.tax)}</td></tr>` : ''}
-      <tr><td colspan="4">Total</td><td class="num">${money(i.total)}</td></tr>${Number(i.paid) ? `<tr><td colspan="4">Payments received</td><td class="num">-${money(i.paid)}</td></tr>` : ''}<tr class="grand"><td colspan="4">Balance due</td><td class="num">${money(i.balance)}</td></tr></tfoot></table>
-      ${i.notes ? `<h3>Notes</h3>${para(i.notes)}` : ''}
-      <h3>How to pay</h3><p>Checks payable to Griffin Property and Holdings LLC, mailed to ${GC.street}, ${GC.city}. For ACH or card payment, contact us at ${GC.phone} and we will send secure instructions. Please include the invoice number with your payment. Late balances may be charged as stated in the agreement.</p><p class="thanks">Thank you for your business.</p>`;
-  } else {
-    const d = deliverable(id), s = snapOrLive(d), p = d.proposal_id && proposal(d.proposal_id);
-    html = `${letterhead('Deliverable', `${d.number} v${d.version}`, `<p>${esc(d.status)}</p>`)}<section class="to">${addr(s)}</section><h2>${esc(d.title)}</h2>
-      <table class="kv"><tr><th>Type</th><td>${esc(d.type)}</td><th>Phase</th><td>${esc(d.phase || '–')}</td></tr><tr><th>Proposal</th><td>${p ? esc(pver(p)) : '–'}</td><th>Format</th><td>${esc(d.format || '–')}</td></tr>
-      <tr><th>Submitted</th><td>${d.submitted_at ? esc(when(d.submitted_at)) : 'Not yet'}</td><th>Review due</th><td>${d.review_due ? esc(day(d.review_due)) : '–'}</td></tr>${d.location ? `<tr><th>File</th><td colspan="3">${esc(d.location)}</td></tr>` : ''}</table>
-      <h3>Purpose</h3>${para(d.purpose)}<h3>Summary</h3>${para(d.summary)}<h3>Contents</h3><ul>${esc(d.contents || '').split('\n').filter(Boolean).map((x) => `<li>${x}</li>`).join('')}</ul>
-      ${d.type === DESIGN_TYPE ? printDesign(d) : ''}
-      <h3>Acceptance criteria</h3><ul>${esc(d.acceptance_criteria || '').split('\n').filter(Boolean).map((x) => `<li>${x}</li>`).join('')}</ul>
-      <h3>Quality and accessibility checks</h3><ul class="cl">${CHECKS.map(([k, l]) => `<li>${d.checklist?.[k] === true ? '&#9745;' : d.checklist?.[k] === 'na' ? 'N/A' : '&#9744;'} ${l}</li>`).join('')}</ul>
-      <h3>Review</h3><p>Please review within 5 business days and return consolidated feedback. A deliverable not reviewed within 10 business days of submission is deemed accepted.</p>
-      <h3>Client decision</h3><p>${['Accepted', 'Accepted with minor changes', 'Revise and resubmit'].map((x) => `${d.status === x ? '&#9745;' : '&#9744;'} ${x}`).join(' &nbsp; ')}</p>
-      <table class="sign"><tr><td>Name and title: ${d.decision_by ? esc(`${d.decision_by}${d.decision_title ? `, ${d.decision_title}` : ''}`) : '______________________'}<br><br>Signature ______________________</td><td>Date: ${d.decision_date ? esc(day(d.decision_date)) : '___________'}<br><br>Comments: ${esc(d.decision_note || '')}</td></tr></table>`;
-  }
-  let root = $('#print-root'); if (!root) { root = document.createElement('div'); root.id = 'print-root'; document.body.append(root); }
-  root.innerHTML = `<article class="sheet">${html}<footer>${GC.dba}. Page generated ${esc(when(new Date()))}.</footer></article>`;
-  setTimeout(() => window.print(), 50);
+  if (kind === 'proposal') { const p = proposal(id); return printSheet(proposalHtml(p, S.plines.filter((l) => l.proposal_id === id), snapOrLive(p))); }
+  if (kind === 'invoice') { const i = invoice(id), p = i.proposal_id && proposal(i.proposal_id); return printSheet(invoiceHtml(i, S.ilines.filter((l) => l.invoice_id === id), snapOrLive(i), p ? pver(p) : '')); }
+  const d = deliverable(id), p = d.proposal_id && proposal(d.proposal_id);
+  printSheet(deliverableHtml(d, snapOrLive(d), p ? pver(p) : ''));
 }
+
 
 // ---- events for these pages
 let newDocFor = {};
@@ -1014,8 +1017,10 @@ document.addEventListener('click', (e) => {
     const p = proposal(d.invfrom), shares = p.payment_schedule.match(/\d+/g)?.map(Number).filter((n) => n < 100) || [];
     return dialog({ title: 'Create invoice from proposal', action: 'Create draft', body: `<p>${esc(pver(p))}, ${money(p.total)}. Payment schedule ${esc(p.payment_schedule)}.</p>
       <div class="two"><label>Bill<select name="share">${options([['100', 'All of it (100 percent)'], ...shares.map((n) => [String(n), `${n} percent`])], String(shares[0] || 100))}</select></label>
-      <label>Label<select name="label">${options(MILESTONES, MILESTONES[0])}</select></label></div><p class="small mute">The hours on each line are scaled to the share. You can adjust the draft before issuing it.</p>`,
-      async onSave(f) { const inv = await api.rpc('crm_invoice_from_proposal', { p_proposal: p.id, p_share: Number(f.share.value), p_label: f.label.value }); await reload(); go(`invoice-${inv}`); } });
+      <label>Label<select name="label">${options(MILESTONES, MILESTONES[0])}</select></label></div>
+      ${S.plines.some((l) => l.proposal_id === p.id && l.unit !== 'hour') ? `<label class="check"><input type="checkbox" name="seats"${S.invoices.some((i) => i.proposal_id === p.id && i.status !== 'Void' && S.ilines.some((l) => l.invoice_id === i.id && l.unit !== 'hour')) ? '' : ' checked'}>Include the LMS seat lines, billed in full with their terms</label>` : '<input type="hidden" name="seats">'}
+      <p class="small mute">Hourly lines are scaled to the share; LMS seat lines are billed in full once. You can adjust the draft before issuing it.</p>`,
+      async onSave(f) { const inv = await api.rpc('crm_invoice_from_proposal', { p_proposal: p.id, p_share: Number(f.share.value), p_label: f.label.value, p_seats: !!f.seats.checked }); await reload(); go(`invoice-${inv}`); } });
   }
   if (d.iact) {
     const i = invoice(id);
@@ -1037,6 +1042,17 @@ document.addEventListener('click', (e) => {
         <label>Check number or last 4 digits<input name="ref" maxlength="20"></label><label class="wide">Note<input name="note"></label></div><p class="small mute">Never enter a full account or card number.</p>`,
         async onSave(f) { await api.insert('crm_payments', { invoice_id: id, amount: Number(f.amount.value), received_on: f.on.value, method: f.method.value, reference: tidy(f.ref.value), note: tidy(f.elements.note.value) }); await reload(); toast('Payment recorded.'); } });
     }
+  }
+  if (d.portalon) {
+    const ppl = contactsAt(d.portalon).filter((x) => x.c.company_email || x.c.personal_email);
+    return dialog({ title: 'Give portal access', action: 'Give access', body: `${ppl.length ? `<label>Contact<select name="who">${options(ppl.map((x) => [x.c.id, `${fullName(x.c)} (${x.c.company_email || x.c.personal_email})`]), '', 'Someone else')}</select></label>` : ''}
+      <label>Email they sign in with<input type="email" name="email" required></label><p class="small mute">If they do not have a Griffin Academy account yet, they create one with this email and confirm it. Send them the link griffinconsult.solutions/portal.</p>`,
+      after(f) { f.who?.addEventListener('change', () => { const k = contact(f.who.value); f.email.value = k ? k.company_email || k.personal_email : ''; }); },
+      async onSave(f) { await api.rpc('crm_portal_grant', { p_company: d.portalon, p_email: f.email.value.trim(), p_contact: f.who?.value || null }); await reload(); toast('Portal access given.'); } });
+  }
+  if (d.portaloff) {
+    const a = S.access.find((x) => x.id === d.portaloff);
+    return confirmBox('Remove portal access', `Remove portal access for ${a.email}? They can no longer see this organization's documents. Their history stays.`, 'Remove', async () => { await api.rpc('crm_portal_revoke', { p_id: a.id }); await reload(); toast('Access removed.'); });
   }
   if (d.reverse) {
     return dialog({ title: 'Reverse payment', danger: true, action: 'Reverse', body: '<label>Reason<input name="why" required placeholder="Check returned, entered twice…"></label><p class="small mute">The payment stays on record, marked reversed.</p>',
@@ -1081,7 +1097,13 @@ function afterDocRender() {
   const kind = form.dataset.docform;
   if (kind === 'deliverable') {
     const sec = $('[data-design]', form);
-    form.elements.type?.addEventListener('change', () => { sec.hidden = form.elements.type.value !== DESIGN_TYPE; if (!sec.hidden && !form.elements.phase.value) form.elements.phase.value = 'Design'; });
+    const prov = $('[data-prov]', form);
+    form.elements.type?.addEventListener('change', () => { sec.hidden = form.elements.type.value !== DESIGN_TYPE; prov.hidden = !PROV_TYPES.includes(form.elements.type.value); if (!sec.hidden && !form.elements.phase.value) form.elements.phase.value = 'Design'; if (!prov.hidden && !form.elements.phase.value) form.elements.phase.value = 'Implementation'; });
+    $('[data-fromseat]', prov)?.addEventListener('change', (e) => {
+      const l = S.plines.find((x) => x.id === e.target.value); if (!l) return; const f = form.elements;
+      f.pv_seats.value = l.hours; f.pv_term_start.value = l.term_start || ''; f.pv_term_end.value = l.term_end || ''; if (!f.pv_product.value) f.pv_product.value = l.description;
+      f.pv_basis.value = l.unit === 'seat_month' ? 'Per seat per month' : 'Per course seat'; if (l.code === 'SEAT-ACAD') f.pv_platform.value = 'Griffin Academy'; docDirty = true;
+    });
     sec.addEventListener('click', (e) => {
       const add = e.target.closest('[data-addrow]'), rm = e.target.closest('[data-rmrow]');
       if (add) { $(add.dataset.addrow === 'obj' ? '[data-objs]' : '[data-mods]', sec).insertAdjacentHTML('beforeend', add.dataset.addrow === 'obj' ? objRow() : modRow()); docDirty = true; }
@@ -1096,7 +1118,7 @@ function afterDocRender() {
     form.elements.discount_pct.addEventListener('change', () => $('[data-lines]', form).dispatchEvent(new Event('input')));
   }
   if (kind === 'invoice') {
-    const tot = () => { const s = readLines(form).reduce((a, l) => a + (l.hours || 0) * (l.rate || 0), 0), h = readLines(form).reduce((a, l) => a + (l.hours || 0), 0), n = (k) => Number(form.elements[k].value || 0);
+    const tot = () => { const ls = readLines(form), s = ls.reduce((a, l) => a + lineAmount(l), 0), h = ls.filter((l) => l.unit === 'hour').reduce((a, l) => a + (l.hours || 0), 0), n = (k) => Number(form.elements[k].value || 0);
       $('[data-t=h]', form).textContent = hrs(h); $('[data-t=s]', form).textContent = money(s); $('[data-t=t]', form).textContent = money(s - n('discount') + n('reimbursables') + n('tax')); };
     wireLines(form, 'invoice', tot);
     ['discount', 'reimbursables', 'tax'].forEach((k) => form.elements[k].addEventListener('input', tot));
