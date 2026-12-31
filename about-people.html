@@ -31,40 +31,42 @@
                 <a href="index.html" class="flex items-center space-x-3 group">
                     <img src="logo.jpeg" alt="Griffin Consulting Logo" class="h-14 w-auto rounded border border-gold/40 group-hover:border-gold transition">
                     <div>
-                        <span class="text-xl font-bold tracking-wider text-gold block">GRIFFIN CONSULTING</span>
-                        <span class="text-xs text-gray-400 tracking-widest block font-medium">STRATEGY | PERFORMANCE | PEOPLE</span>
+                        <span class="text-lg sm:text-xl font-bold tracking-wider text-gold block">GRIFFIN CONSULTING</span>
+                        <span class="text-xs text-gray-400 tracking-widest hidden sm:block font-medium">STRATEGY | PERFORMANCE | PEOPLE</span>
                     </div>
                 </a>
                 <div class="hidden md:flex space-x-8 items-center font-medium">
                     <a href="index.html" class="text-gray-300 hover:text-gold transition">Home</a>
                     <div class="relative group py-2">
-                        <button class="text-gold border-b-2 border-gold pb-1 transition flex items-center space-x-1 focus:outline-none">
+                        <button class="text-gold border-b-2 border-gold pb-1 transition flex items-center space-x-1 focus:outline-none" aria-haspopup="true">
                             <span>About Us</span>
-                            <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </button>
-                        <div class="absolute left-0 mt-2 w-64 bg-charcoal-card border border-gold/30 shadow-2xl rounded-lg py-2 hidden group-hover:block transition-all">
-                            <a href="about-story.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Our Story</a>
-                            <a href="about-people.html" class="block px-4 py-2.5 text-sm text-gold bg-gold/10">Our People</a>
-                            <a href="about-strategy.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Our Strategy</a>
-                            <a href="how-we-work.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">How We Work</a>
+                        <div class="absolute left-0 mt-2 w-80 bg-charcoal-card border border-gold/30 shadow-2xl rounded-lg py-2 hidden group-hover:block group-focus-within:block transition-all">
+                            <a href="about-story.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Our Story</a><a href="about-people.html" class="block px-4 py-2.5 text-sm text-gold bg-gold/10">Our People</a><a href="about-strategy.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Our Strategy</a><a href="how-we-work.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">How We Work</a>
                         </div>
                     </div>
                     <div class="relative group py-2">
-                        <button class="text-gray-300 hover:text-gold transition flex items-center space-x-1 focus:outline-none">
+                        <button class="text-gray-300 hover:text-gold transition flex items-center space-x-1 focus:outline-none" aria-haspopup="true">
                             <span>Services</span>
-                            <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </button>
-                        <div class="absolute left-0 mt-2 w-80 bg-charcoal-card border border-gold/30 shadow-2xl rounded-lg py-2 hidden group-hover:block transition-all">
-                            <a href="services-training.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Training Needs Analysis</a>
-                            <a href="services-curriculum.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Learning Architecture & Curriculum Design</a>
-                            <a href="services-development.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Custom Course & Training Material Development</a>
-                            <a href="services-rollout.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Training Rollout & Change Facilitation</a>
-                            <a href="services-roi.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Evaluation & ROI Analytics</a>
-                            <a href="services-dap.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Custom In-App Digital Adoption Platform (DAP)</a>
+                        <div class="absolute left-0 mt-2 w-80 bg-charcoal-card border border-gold/30 shadow-2xl rounded-lg py-2 hidden group-hover:block group-focus-within:block transition-all">
+                            <a href="services-training.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Training Needs Analysis</a><a href="services-change.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Change Management</a><a href="services-curriculum.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Training Design and Curriculum</a><a href="services-development.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Course and Training Material Development</a><a href="services-rollout.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Training Rollout and Launch Support</a><a href="services-roi.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Evaluation and ROI</a><a href="services-dap.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">In-App Guidance (Digital Adoption)</a><a href="services-lms.html" class="block px-4 py-2.5 text-sm text-gray-300 hover:bg-gold/15 hover:text-gold transition">Learning Management System (LMS)</a>
                         </div>
                     </div>
                     <a href="contact.html" class="text-gray-300 hover:text-gold transition">Contact</a>
+                    <a href="portal/" class="text-sm border border-gold/50 text-gold px-3 py-1.5 rounded hover:bg-gold/10 transition">Client Portal</a>
                 </div>
+                <details class="md:hidden relative">
+                    <summary class="list-none cursor-pointer text-gold border border-gold/40 rounded px-3 py-2 text-sm font-semibold">Menu</summary>
+                    <div class="absolute right-0 mt-2 w-72 bg-charcoal-card border border-gold/30 rounded-lg shadow-2xl p-4 text-sm">
+                        <a href="index.html" class="block py-2 text-gray-300">Home</a>
+                        <p class="text-xs uppercase tracking-widest text-gold mt-3 mb-1">About Us</p><a href="about-story.html" class="block py-2 text-gray-300">Our Story</a><a href="about-people.html" class="block py-2 text-gold font-semibold">Our People</a><a href="about-strategy.html" class="block py-2 text-gray-300">Our Strategy</a><a href="how-we-work.html" class="block py-2 text-gray-300">How We Work</a>
+                        <p class="text-xs uppercase tracking-widest text-gold mt-3 mb-1">Services</p><a href="services-training.html" class="block py-2 text-gray-300">Training Needs Analysis</a><a href="services-change.html" class="block py-2 text-gray-300">Change Management</a><a href="services-curriculum.html" class="block py-2 text-gray-300">Training Design and Curriculum</a><a href="services-development.html" class="block py-2 text-gray-300">Course and Training Material Development</a><a href="services-rollout.html" class="block py-2 text-gray-300">Training Rollout and Launch Support</a><a href="services-roi.html" class="block py-2 text-gray-300">Evaluation and ROI</a><a href="services-dap.html" class="block py-2 text-gray-300">In-App Guidance (Digital Adoption)</a><a href="services-lms.html" class="block py-2 text-gray-300">Learning Management System (LMS)</a>
+                        <div class="border-t border-gold/20 mt-3 pt-2"><a href="contact.html" class="block py-2 text-gray-300">Contact</a><a href="portal/" class="block py-2 text-gray-300">Client Portal</a></div>
+                    </div>
+                </details>
             </div>
         </div>
     </nav>
