@@ -1,7 +1,7 @@
 // Griffin Consulting Workspace
 import { api } from './api.js?v=4';
 import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet } from './print.js?v=4';
-import * as eg from './engage.js?v=1';
+import * as eg from './engage.js?v=2';
 
 // ---------------------------------------------------------------- lists used across the app
 const STATUSES = ['New', 'Attempted', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiating', 'Customer', 'Nurture', 'Lost', 'Past Customer'];

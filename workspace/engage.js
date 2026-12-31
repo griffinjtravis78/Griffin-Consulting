@@ -1,8 +1,9 @@
 // Engagements: checklist steps, tasks, template forms, gates, schedule (Gantt) and dashboards.
 // workspace.js passes in its helpers and state with initEngage(); everything here reads S through X.S.
-import { TEMPLATES, formHtml, readForm, calcHtml, filled, formSheet, keyOf, adoption } from './templates.js?v=1';
+import { TEMPLATES, formHtml, readForm, calcHtml, filled, formSheet, keyOf, adoption } from './templates.js?v=2';
 import { gantt, ganttKey, hbars, stack, lines, donut, rag, STATUS_COLOR } from './charts.js?v=1';
-import { ITEM_KINDS, STEP_STATUSES, PRIORITIES, EFFORTS, PHASE_NAMES, metrics, burnup, stepLate, itemLate, stepEstimate } from './engage-core.js?v=1';
+import { COMM_TYPES, MATERIAL_TYPES, standardsChecks } from './starters.js?v=1';
+import { ITEM_KINDS, STEP_STATUSES, PRIORITIES, EFFORTS, PHASE_NAMES, metrics, burnup, stepLate, itemLate, stepEstimate } from './engage-core.js?v=2';
 
 let X;
 export function initEngage(ctx) { X = ctx; }
@@ -308,6 +309,12 @@ export function itemPage(id) {
         <section class="card stack"><h2>Time logged</h2>${entries.map((t) => `<div class="item"><div><b>${hrs(t.hours)}</b> <span class="small mute">${dd(t.worked_on)}, ${X.esc(X.staffName(t.user_id))}</span>${t.note ? `<p class="small">${X.esc(t.note)}</p>` : ''}</div>${t.user_id === X.me().user_id ? `<button type="button" class="btn sm" data-tdel="${t.id}">Remove</button>` : ''}</div>`).join('') || '<p class="mute">None yet.</p>'}</section>
       </div>
       <div class="stack">
+        ${(() => { const type = d.communication_type || d.material_type, lib = i.kind === 'communication' ? COMM_TYPES : i.kind === 'material' ? MATERIAL_TYPES : null; if (!lib) return '';
+          const checks = standardsChecks(i.kind, type, formData(e.id)), done = d.checks || [];
+          return `<section class="card stack"><div class="row"><h2>Standards check</h2><span class="small mute right">${checks.filter((c) => done.includes(c)).length} of ${checks.length} met</span></div>
+            <p class="small mute">From the client's ${i.kind === 'communication' ? '<a href="#eform-' + e.id + '.K3">communication standards (K3)</a>' : '<a href="#eform-' + e.id + '.K4">training standards (K4)</a>'}${type ? ` and the ${X.esc(type)} template` : ''}. Tick each one before sending it for review.</p>
+            <div class="stack" style="gap:6px">${checks.map((c) => `<label class="check"><input type="checkbox" name="chk" value="${X.esc(c)}"${done.includes(c) ? ' checked' : ''}>${X.esc(c)}</label>`).join('')}</div>
+            ${type && lib[type] && !(d.draft || '').trim() ? `<button type="button" class="btn sm" data-istarter>Start the draft from the ${X.esc(type)} template</button>` : ''}</section>`; })()}
         <section class="card stack"><h2>${X.esc(K.draft)}</h2><textarea name="draft" rows="16" placeholder="Work on it here. Attach files below; every version is kept.">${X.esc(d.draft || '')}</textarea>
           ${i.kind === 'material' ? `<label>Design notes: audience needs, constraints, interactions<textarea name="notes" rows="5">${X.esc(d.notes || '')}</textarea></label>` : `<label>Internal notes<textarea name="notes" rows="4">${X.esc(d.notes || '')}</textarea></label>`}</section>
         <section class="card stack"><h2>Drafts and files</h2>${(i.files || []).slice().reverse().map((f, n) => `<div class="item"><div><b>${X.esc(f.name)}</b>${n === 0 ? ' <span class="pill">Latest</span>' : ''}<p class="small mute">${X.esc(X.when(f.at))}, ${X.esc(X.staffName(f.by))}</p></div><button type="button" class="btn sm" data-file="${X.esc(f.path)}">Open</button></div>`).join('') || '<p class="mute">No files yet.</p>'}
@@ -364,15 +371,28 @@ function stepDialog(s) {
   } });
 }
 
+// the step a new task most likely belongs to, by kind; otherwise the first open step in the current phase
+function defaultStep(e, kind) {
+  const st = stepsOf(e.id), by = (c) => st.find((x) => x.code === c)?.id;
+  const pick = { communication: e.phase >= 4 ? 'I-06' : 'D-03', material: e.phase <= 3 ? 'V-01' : 'V-05', session: e.phase >= 4 ? 'I-07' : 'V-02', survey: e.phase >= 4 ? 'I-03' : 'A-09' }[kind];
+  return (pick && by(pick)) || st.find((x) => x.phase === e.phase && x.kind === 'step' && !['Done', 'Not applicable'].includes(x.status))?.id || '';
+}
 function newItemDialog(e, stepId) {
   const st = stepsOf(e.id).filter((x) => x.kind !== 'gate');
   X.dialog({ title: 'New task', action: 'Create and open', body: `<label>Kind<select name="kind">${X.options(Object.entries(ITEM_KINDS).map(([k, v]) => [k, v.label]), stepId && /^(D-03|D-09|I-06)$/.test(step(stepId)?.code) ? 'communication' : stepId && /^V-0[1-7]$/.test(step(stepId)?.code) ? 'material' : 'task')}</select></label>
+    <label data-typewrap>Type (starts the draft from its template)<select name="type"></select></label>
     <label>Title<input name="title" required maxlength="300" placeholder="Sponsor launch email, Front desk eLearning module, ADKAR baseline survey…"></label>
-    <label>Checklist step<select name="step_id">${X.options(st.map((x) => [x.id, `${x.code} ${x.title}`]), stepId || '')}</select></label>
+    <label>Checklist step<select name="step_id">${X.options(st.map((x) => [x.id, `${x.code} ${x.title}`]), stepId || defaultStep(e, 'task'))}</select></label>
     <div class="two"><label>Due or send date<input name="plan_end" type="date"></label><label>Owner<select name="owner">${staffOpts(X.me().user_id)}</select></label></div>`,
+  after(f) {
+    const set = () => { const k = f.elements.kind.value, list = k === 'communication' ? Object.keys(COMM_TYPES) : k === 'material' ? Object.keys(MATERIAL_TYPES) : [];
+      f.querySelector('[data-typewrap]').hidden = !list.length; f.elements.type.innerHTML = X.options(list, list[0] || ''); };
+    f.elements.kind.addEventListener('change', () => { set(); if (!stepId) f.elements.step_id.value = defaultStep(e, f.elements.kind.value); }); set();
+  },
   async onSave(f) {
-    const k = f.elements.kind.value;
-    const r = await X.api.insert('crm_eng_items', { step_id: f.elements.step_id.value, kind: k, title: f.elements.title.value.trim(), status: ITEM_KINDS[k].statuses[0], plan_end: X.tidy(f.elements.plan_end.value), owner: X.tidy(f.elements.owner.value), engagement_id: e.id });
+    const k = f.elements.kind.value, type = f.elements.type.value, lib = k === 'communication' ? COMM_TYPES : k === 'material' ? MATERIAL_TYPES : {};
+    const details = lib[type] ? { [k === 'communication' ? 'communication_type' : 'material_type']: type, draft: lib[type].draft } : {};
+    const r = await X.api.insert('crm_eng_items', { step_id: f.elements.step_id.value, kind: k, title: f.elements.title.value.trim(), status: ITEM_KINDS[k].statuses[0], plan_end: X.tidy(f.elements.plan_end.value), owner: X.tidy(f.elements.owner.value), engagement_id: e.id, details });
     await X.reload(); X.go(`item-${r.id}`);
   } });
 }
@@ -398,7 +418,7 @@ async function saveItem() {
   if (!fm.reportValidity()) return;
   const details = { ...(i.details || {}) };
   ITEM_KINDS[i.kind].fields.map(parseF).forEach((f) => { const x = X.tidy(el['d_' + f.key]?.value); if (x == null) delete details[f.key]; else details[f.key] = x; });
-  details.draft = el.draft.value; details.notes = el.notes.value;
+  details.draft = el.draft.value; details.notes = el.notes.value; details.checks = [...fm.querySelectorAll('[name=chk]:checked')].map((x) => x.value);
   if (/\d{9,}/.test(JSON.stringify(details))) throw new Error('Leave account and ID numbers out of tasks (9 or more digits in a row).');
   const row = { title: v('title'), status: v('status'), owner: v('owner'), priority: v('priority'), effort: v('effort'), est_hours: Number(el.est_hours.value || 0), plan_start: v('plan_start'), plan_end: v('plan_end'),
     started_on: v('started_on'), ended_on: v('ended_on'), step_id: v('step_id'), client_visible: el.client_visible.checked, details };
@@ -445,6 +465,7 @@ export function onClick(b, d, page, id) {
   if (d.fhist) { X.attempt(async () => { const list = await X.api.formVersions(d.fhist); const [, code] = id.split('.'); X.dialog({ title: 'Approved versions', wide: true, body: list.map((v) => `<details class="card"><summary>Version ${v.version}, ${X.esc(v.gate || '')}, approved ${X.esc(X.when(v.approved_at))} by ${X.esc(v.approved_by_name || '')}</summary><div class="paper"><div class="sheet">${formSheet(code, v.data)}</div></div></details>`).join('') || '<p class="mute">No approved versions yet. A version is kept each time the form\'s gate is approved.</p>' }); }, b); return true; }
   if ('fprint' in d) { const [eid, code] = id.split('.'), ef = document.querySelector('[data-eform]'), data = ef ? readForm(code, ef) : formsOf(eid)[code]?.data; X.printSheet(`<div class="sheet"><div class="lh"><div><b>Griffin Consulting</b></div><div class="r"><span>${X.esc(eng(eid).number)}, ${X.esc(X.coName(eng(eid).company_id))}</span></div></div>${formSheet(code, data || {})}</div>`); return true; }
   if ('isave' in d) { X.attempt(saveItem, b); return true; }
+  if ('istarter' in d) { const i = item(id), dd2 = i.details || {}, type = dd2.communication_type || dd2.material_type, lib = i.kind === 'communication' ? COMM_TYPES : MATERIAL_TYPES; const ta = document.querySelector('[data-eitem] [name=draft]'); if (ta && lib[type]) { ta.value = lib[type].draft; ui.dirty = true; b.remove(); X.toast('Template added. Save to keep it.'); } return true; }
   if ('idel' in d) { X.confirmBox('Delete task', 'Delete this task and its files list? Tasks with logged time are kept.', 'Delete', async () => { const e = item(id).engagement_id; await X.api.remove('crm_eng_items', 'id', id); ui.dirty = false; await X.reload(); X.go(`engagement-${e}`); }); return true; }
   if ('iupload' in d) {
     const inp = document.querySelector('[data-ifile]'), file = inp?.files[0]; if (!file) { X.toast('Choose a file first.', true); return true; }

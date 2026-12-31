@@ -27,6 +27,16 @@ export const TEMPLATES = {
       return [['Manage closely (high influence, high interest)', r.filter((x) => x.influence === 'High' && x.interest === 'High').length],
         ['Two or more levels below needed support (add to barrier log)', gap.length]]; } },
 
+  K3: { title: 'Communication standards', phase: 0, intro: 'Agreed at kickoff and signed at Gate 0. Every communication task is checked against these before review.',
+    fields: ['Voice and tone', 'Reading level target', 'Approved senders|long', 'Branding requirements|long', 'Required reviews (legal, HR, union)|long', 'Accessibility and translation|long', 'Blackout dates and times not to send|long'],
+    tables: [{ title: 'Approval and lead times', cols: ['Communication type|Announcement email/Sponsor message/Manager talking points/FAQ/Town hall or huddle script/Intranet post/Reminder text/Survey invitation/Newsletter item', 'Drafted by', 'Approved by', 'Lead time (business days)|num', 'Usual channel'], rows: 9,
+      seed: 'Announcement email/Sponsor message/Manager talking points/FAQ/Town hall or huddle script/Intranet post/Reminder text/Survey invitation/Newsletter item'.split('/') }] },
+  K4: { title: 'Training standards', phase: 0, intro: 'Agreed at kickoff and signed at Gate 0. Every training material task is checked against these before review.',
+    fields: ['Style guide location', 'Fonts and colors', 'Accessibility standard|WCAG 2.1 AA/WCAG 2.2 AA/Section 508', 'LMS', 'SCORM version|SCORM 1.2/SCORM 2004/xAPI/Not applicable', 'Naming and version rule', 'Media specs (video length, captions, voiceover)|long',
+      'Assessment pass mark (%)|num', 'Review rounds included|num', 'Review turnaround (business days)|num'],
+    tables: [{ title: 'Standards by material type', cols: ['Material type|eLearning/Video/Job aid/Facilitator guide/Participant guide/Slide deck/Assessment/Quick-reference card/Simulation/Infographic', 'Template or tool', 'Max length', 'Reviewer', 'Notes|long'], rows: 10,
+      seed: 'eLearning/Video/Job aid/Facilitator guide/Participant guide/Slide deck/Assessment/Quick-reference card/Simulation/Infographic'.split('/') }] },
+
   // ---------------------------------------------------------------- engagement management
   M1: { title: 'Project plan and weekly status report', phase: 0, ongoing: true, intro: 'The plan itself lives in the Schedule tab. Use this form for the weekly status sent each Friday.',
     tables: [{ title: 'Weekly status', cols: ['Week ending|date', 'Overall|Green/Amber/Red', 'Scope|Green/Amber/Red', 'Schedule|Green/Amber/Red', 'Budget|Green/Amber/Red', 'Done this week|long', 'Planned next week|long', 'Decisions needed from the client|long'], rows: 1 }] },

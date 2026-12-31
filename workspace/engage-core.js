@@ -10,11 +10,11 @@ export const PHASE_NAMES = ['Kickoff', 'Analyze', 'Design', 'Develop', 'Implemen
 export const ITEM_KINDS = {
   communication: { label: 'Communication', plural: 'Communications', when: 'Expected send date', ended: 'Sent on',
     statuses: ['Drafting', 'In review', 'Approved', 'Scheduled', 'Sent', 'Cancelled'], draft: 'Message: subject and body',
-    fields: ['Audience', 'To (recipients or list)', 'Channel|Email/Intranet/Town hall/Team huddle/Text message/Video/Newsletter/Letter/Other', 'Sender', 'Approver',
+    fields: ['Communication type|Announcement email/Sponsor message/Manager talking points/FAQ/Town hall or huddle script/Intranet post/Reminder text/Survey invitation/Newsletter item', 'Audience', 'To (recipients or list)', 'Channel|Email/Intranet/Town hall/Team huddle/Text message/Video/Newsletter/Letter/Other', 'Sender', 'Approver',
       'Purpose|long', 'Lewin phase|Unfreeze/Change/Refreeze', 'Kotter step|1. Urgency/2. Coalition/3. Vision/4. Communicate/5. Remove barriers/6. Quick wins/7. Sustain/8. Anchor'] },
   material: { label: 'Training material', plural: 'Training materials', when: 'Due date', ended: 'Finished on',
     statuses: ['Not started', 'Drafting', 'SME review', 'Client review', 'Revising', 'Approved', 'Published', 'Not applicable'], draft: 'Design brief, outline and script notes',
-    fields: ['Material type|eLearning/Video/Job aid/Facilitator guide/Participant guide/Slide deck/Assessment/Simulation/Infographic/Other', 'Format or tool|Articulate Storyline/Articulate Rise/Video/PDF/Word/PowerPoint/Canva/Other',
+    fields: ['Material type|eLearning/Video/Job aid/Facilitator guide/Participant guide/Slide deck/Assessment/Quick-reference card/Simulation/Infographic/Other', 'Format or tool|Articulate Storyline/Articulate Rise/Video/PDF/Word/PowerPoint/Canva/Other',
       'Audience', 'Objectives served (D1)|long', 'Duration in minutes|num', 'Version', 'SME', 'LMS location or course code', 'SCORM version|SCORM 1.2/SCORM 2004/xAPI/Not applicable', 'Accessibility check (V5)|Not started/Passed/Failed'] },
   session: { label: 'Session', plural: 'Sessions', when: 'Session date', ended: 'Held on',
     statuses: ['Planned', 'Scheduled', 'Held', 'Cancelled'], draft: 'Agenda and notes',

@@ -3,9 +3,9 @@
 import { createClient } from '../academy/assets/vendor/supabase.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../academy/assets/js/config.js';
 import { esc, money, day, when, pver, qtyText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet, GC } from '../workspace/print.js?v=4';
-import { TEMPLATES, formSheet } from '../workspace/templates.js?v=1';
+import { TEMPLATES, formSheet } from '../workspace/templates.js?v=2';
 import { gantt, ganttKey, hbars } from '../workspace/charts.js?v=1';
-import { ITEM_KINDS, PHASE_NAMES, stepLate, itemLate } from '../workspace/engage-core.js?v=1';
+import { ITEM_KINDS, PHASE_NAMES, stepLate, itemLate } from '../workspace/engage-core.js?v=2';
 
 const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
@@ -122,7 +122,7 @@ const PAGES = {
         <p class="small mute">Please do not upload bank account or card numbers.</p><div class="row"><button class="btn gold">Upload</button></div></form></section>
       <section class="card"><h2>Files you have sent</h2>${D.files.map((f) => `<div class="item"><div><b>${esc(f.file_name)}</b><p class="small mute">${esc(f.subject.replace('Client portal upload: ', ''))}, ${esc(when(f.at))}</p></div><button class="btn sm" data-get="${esc(f.file_path)}">Open</button></div>`).join('') || '<p class="empty">None yet.</p>'}</section>`;
   },
-  help: () => `<div class="head"><h1>Help</h1></div><section class="card stack"><h2>How this portal works</h2>
+  help: () => `<div class="head"><h1>Help</h1><a class="btn gold right" href="guide.html">Open the user guide</a></div><section class="card stack"><h2>How this portal works</h2><p>The <a href="guide.html">user guide</a> walks through every page step by step, and you can print it or save it as a PDF.</p>
     <ol><li><b>Proposals.</b> Review a proposal, then sign it here or tell us why it does not fit. You can add your purchase order number when you sign or later.</li>
       <li><b>Deliverables.</b> When we submit a deliverable you have ${'5'} business days to review it. Accept it, accept it with minor changes, or ask us to revise and resubmit, with your comments. If we do not hear back within 10 business days it counts as accepted. Every version and decision is kept in its review history.</li>
       <li><b>Invoices.</b> See what is due, print a copy, and tell us when you have sent a payment. Your balance updates once we receive it.</li>
@@ -202,7 +202,7 @@ function projDocs(e) {
 }
 function projWork(e) {
   const by = (k) => e.items.filter((i) => i.kind === k);
-  const row = (i) => `<tr><td><b>${esc(i.title)}</b>${i.details?.audience ? `<br><span class="small mute">${esc(i.details.audience)}${i.details.channel ? `, ${esc(i.details.channel)}` : ''}</span>` : ''}${i.details?.material_type ? `<br><span class="small mute">${esc(i.details.material_type)}</span>` : ''}</td><td class="small">${i.plan_end ? esc(day(i.plan_end)) : '–'}</td><td>${stPill(i.status, itemLate(i, today()))}</td></tr>`;
+  const row = (i) => `<tr><td><b>${esc(i.title)}</b>${i.details?.communication_type || i.details?.audience ? `<br><span class="small mute">${esc([i.details.communication_type, i.details.audience, i.details.channel].filter(Boolean).join(', '))}</span>` : ''}${i.details?.material_type ? `<br><span class="small mute">${esc(i.details.material_type)}</span>` : ''}</td><td class="small">${i.plan_end ? esc(day(i.plan_end)) : '–'}</td><td>${stPill(i.status, itemLate(i, today()))}</td></tr>`;
   return ['communication', 'material', 'session', 'survey'].map((k) => by(k).length ? `<section class="card table" style="margin-bottom:12px"><div style="padding:12px 14px"><h2>${ITEM_KINDS[k].plural}</h2></div><table><thead><tr><th>Title</th><th>${esc(ITEM_KINDS[k].when)}</th><th>Status</th></tr></thead><tbody>${by(k).map(row).join('')}</tbody></table></section>` : '').join('') || '<p class="empty">Nothing shared yet.</p>';
 }
 function projHist(e) {
@@ -223,7 +223,7 @@ function render() {
   $('#app').innerHTML = `<div class="shell"><aside class="side"><a class="brand" href="#home"><img src="../workspace/assets/emblem.jpg" alt=""><div><b>Griffin Consulting</b><span>Client portal</span></div></a>
     ${D.companies.length > 1 ? `<label class="small" style="padding:0 6px 10px">Organization<select data-company>${options(D.companies.map((c) => [c.id, c.name]), company)}</select></label>` : `<p class="small mute" style="padding:0 8px 10px">${esc(D.company.name)}</p>`}
     <nav aria-label="Portal">${nav.map(([k, l, n]) => `<a href="#${k}"${k === cur ? ' aria-current="page"' : ''}>${l}${n ? `<span class="pill">${n}</span>` : ''}</a>`).join('')}</nav>
-    <div class="foot"><a href="../index.html">griffinconsult.solutions</a><button class="btn sm" data-theme-btn>${theme === 'dark' ? 'Light theme' : 'Dark theme'}</button><button class="btn sm" data-signout>Sign out</button></div></aside>
+    <div class="foot"><a href="guide.html">User guide</a><a href="../index.html">griffinconsult.solutions</a><button class="btn sm" data-theme-btn>${theme === 'dark' ? 'Light theme' : 'Dark theme'}</button><button class="btn sm" data-signout>Sign out</button></div></aside>
     <main class="main" id="main">${fn(id)}</main></div>`;
   window.scrollTo(0, 0);
 }
@@ -298,7 +298,7 @@ function signIn(msg = '') {
   $('#app').innerHTML = `<main class="login" id="main"><div style="width:min(440px,100%)"><img class="logo" src="../workspace/assets/logo.jpg" alt="Griffin Consulting: Strategy, Performance, People"><form class="card" data-login>
     <h1>Client portal</h1><p class="mute">Proposals, deliverables, invoices and files for Griffin Consulting clients.</p><p class="err" role="alert"${msg ? '' : ' hidden'}>${esc(msg)}</p>
     <label>Email<input type="email" name="email" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-    <button class="btn gold">Sign in</button><button type="button" class="link" data-forgot>Forgot your password?</button>
+    <button class="btn gold">Sign in</button><button type="button" class="link" data-forgot>Forgot your password?</button><a class="small" href="guide.html">Read the portal user guide</a>
     <p class="small mute">First time? <a href="../academy/catalog.html#join">Create your account</a> with the email Griffin Consulting invited, confirm it from your inbox, then sign in here.</p></form>
     <p class="small" style="margin-top:14px;text-align:center"><a href="../index.html">Back to griffinconsult.solutions</a></p></div></main>`;
   const form = $('[data-login]'), err = $('.err', form), say = (m) => { err.textContent = m; err.hidden = false; };
