@@ -1,6 +1,7 @@
 // Griffin Consulting Workspace
-import { api } from './api.js?v=3';
+import { api } from './api.js?v=4';
 import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet } from './print.js?v=4';
+import * as eg from './engage.js?v=2';
 
 // ---------------------------------------------------------------- lists used across the app
 const STATUSES = ['New', 'Attempted', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiating', 'Customer', 'Nurture', 'Lost', 'Past Customer'];
@@ -42,7 +43,7 @@ const attempt = async (fn, btn) => {
 };
 
 // ---------------------------------------------------------------- state
-const EMPTY = () => ({ events: [], access: [], staff: [], companies: [], contacts: [], links: [], outbox: [], leads: [], mailboxes: [], recent: [], rates: [], proposals: [], plines: [], deliverables: [], invoices: [], ilines: [], payments: [] });
+const EMPTY = () => ({ engagements: [], steps: [], forms: [], items: [], time: [], snapshots: [], events: [], access: [], staff: [], companies: [], contacts: [], links: [], outbox: [], leads: [], mailboxes: [], recent: [], rates: [], proposals: [], plines: [], deliverables: [], invoices: [], ilines: [], payments: [] });
 let S = EMPTY();
 let me = null;                 // my crm_staff row
 const filt = { company: {}, contact: {}, pipe: 'company' };
@@ -208,10 +209,10 @@ const nav = () => {
   const review = S.proposals.filter((p) => p.status === 'In review').length, late = S.invoices.filter(overdue).length;
   const waiting = S.deliverables.filter((d) => d.status === 'Submitted' && d.review_due < dayKey()).length;
   return [['home', 'Home', due], ['companies', 'Companies'], ['contacts', 'Contacts'], ['pipeline', 'Pipeline'], ['proposals', 'Proposals', review], ['deliverables', 'Deliverables', waiting],
-    ['invoices', 'Invoices', late], ['inbox', 'Leads and outbox', inbox], ['settings', 'Settings']];
+    ['invoices', 'Invoices', late], ['engagements', 'Engagements', eg.navCount()], ['inbox', 'Leads and outbox', inbox], ['settings', 'Settings']];
 };
 const go = (h) => { if (location.hash === '#' + h) render(); else location.hash = h; };
-const route = () => { const h = location.hash.slice(1) || 'home'; const m = /^(company|contact|proposal|invoice|deliverable)-(.+)$/.exec(h); return m ? { page: m[1], id: m[2] } : { page: h }; };
+const route = () => { const h = location.hash.slice(1) || 'home'; const m = /^(company|contact|proposal|invoice|deliverable|engagement|eform|item)-(.+)$/.exec(h); return m ? { page: m[1], id: m[2] } : { page: h }; };
 
 const PAGES = {
   home() {
@@ -228,6 +229,7 @@ const PAGES = {
       return rv.length || od.length || out ? `<p class="demo">${rv.length ? `${rv.length} ${rv.length === 1 ? 'proposal needs' : 'proposals need'} your approval. <a href="#proposals">Review</a>. ` : ''}${out ? `Outstanding invoices: ${money(out)}${od.length ? `, ${od.length} overdue` : ''}. <a href="#invoices">Invoices</a>` : ''}</p>` : ''; })()}
     ${(() => { const ev = S.events.filter((e) => e.side === 'client' && Date.now() - new Date(e.at) < 14 * 864e5).slice(-6).reverse();
       return ev.length ? `<section class="card" style="margin-bottom:16px"><h2>From the client portal</h2>${ev.map((e) => { const href = `#${e.kind}-${e.doc_id}`; return `<div class="item"><div><a href="${href}"><b>${esc(e.event)}</b></a> <span class="small mute">${esc(e.by_name || '')}, ${esc(coName(e.company_id))}, ${esc(when(e.at))}</span>${e.note ? `<p class="small">${esc(e.note)}</p>` : ''}</div></div>`; }).join('')}</section>` : ''; })()}
+    ${eg.homeCard()}
     ${S.leads.length ? `<p class="demo">${S.leads.length} new website ${S.leads.length === 1 ? 'lead' : 'leads'} waiting. <a href="#inbox">Review</a></p>` : ''}
     <div class="home"><div class="stack"><section class="card"><h2>Follow-ups due</h2>${due.map((x) => line(x, `<span class="${x.r.follow_up < today ? 'late' : ''}">${day(x.r.follow_up)}</span> ${esc(x.r.follow_up_note)}`)).join('') || '<p class="empty">Nothing due today.</p>'}</section>
       ${soon.length ? `<section class="card"><h2>Coming up</h2>${soon.map((x) => line(x, `${day(x.r.follow_up)} ${esc(x.r.follow_up_note)}`)).join('')}</section>` : ''}
@@ -279,6 +281,10 @@ const PAGES = {
   proposal: (id) => proposalPage(id),
   invoice: (id) => invoicePage(id),
   deliverable: (id) => deliverablePage(id),
+  engagements: () => eg.engagementsPage(),
+  engagement: (id) => eg.engagementPage(id),
+  eform: (id) => eg.formPage(id),
+  item: (id) => eg.itemPage(id),
 };
 
 function filtered(kind) {
@@ -1092,6 +1098,7 @@ document.addEventListener('change', (e) => {
   if (e.target.dataset?.dfilter) { docFilter[e.target.dataset.dfilter] = e.target.value; render(); }
 });
 function afterDocRender() {
+  eg.afterRender();
   const form = $('[data-docform]'); if (!form) return;
   wireClient(form);
   const kind = form.dataset.docform;
@@ -1133,7 +1140,7 @@ let lastPage = '';
 function render() {
   if (!me) return;
   const { page, id } = route(); const fn = PAGES[page] || PAGES.home; const here = page + (id || '');
-  const current = { company: 'companies', contact: 'contacts', proposal: 'proposals', invoice: 'invoices', deliverable: 'deliverables' }[page] || page;
+  const current = { company: 'companies', contact: 'contacts', proposal: 'proposals', invoice: 'invoices', deliverable: 'deliverables', engagement: 'engagements', eform: 'engagements', item: 'engagements' }[page] || page;
   const keepOpen = here === lastPage ? $$('[data-act][open]').map((d) => d.dataset.act) : [];
   const closed = $$('[data-keep]:not([open])').map((d) => d.dataset.keep);
   $('#app').innerHTML = `<div class="shell"><aside class="side"><a class="brand" href="#home"><img src="./assets/emblem.jpg" alt=""><div><b>Griffin Consulting</b><span>Workspace</span></div></a>
@@ -1156,7 +1163,7 @@ async function reload() {
   render();
 }
 // pick up the other person's changes, but never while someone is typing
-const busy = () => dialogOpen || docDirty || $$('[data-compose] input:not([type=file]),[data-compose] textarea,[data-follow] input').some((x) => x.value !== x.defaultValue)
+const busy = () => dialogOpen || docDirty || eg.engageDirty() || $$('[data-compose] input:not([type=file]),[data-compose] textarea,[data-follow] input').some((x) => x.value !== x.defaultValue)
   || $$('input[type=file]').some((x) => x.files.length) || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
 const refresh = () => { if (me && !document.hidden && !busy()) reload().catch(() => {}); };
 
@@ -1173,6 +1180,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!e.target.closest('.find')) { const h = $('.hits'); if (h) h.hidden = true; }
   if (!b || b.closest('#dialog-root')) return;
   const d = b.dataset, { page, id } = route(), r = id && listOf(page).find((x) => x.id === id);
+  if (eg.onClick(b, d, page, id)) return;
   if ('themeBtn' in d) return setTheme(theme === 'dark' ? 'light' : 'dark');
   if ('signout' in d) return api.signOut();
   if (d.new) return editRecord(d.new);
@@ -1212,7 +1220,7 @@ document.addEventListener('click', (e) => {
   if ('disconnect' in d) return confirmBox('Disconnect Gmail', 'Stop copying your emails with CRM contacts? Emails already on timelines stay.', 'Disconnect', async () => { await api.remove('crm_mailboxes', 'user_id', me.user_id); await reload(); });
   if (d.import) return importCsv(d.import);
   if (d.csv) return exportCsv(d.csv);
-  if ('backup' in d) return attempt(async () => { const { staff, companies, contacts, links, outbox, leads } = await api.load(); const x = await api.load(); save(`griffin-crm-backup-${dayKey()}.json`, JSON.stringify({ saved_at: new Date().toISOString(), staff, companies, contacts, links, outbox, leads, activities: await api.allActivities(), proposals: x.proposals, proposal_lines: x.plines, deliverables: x.deliverables, invoices: x.invoices, invoice_lines: x.ilines, payments: x.payments }, null, 1), 'application/json'); }, b);
+  if ('backup' in d) return attempt(async () => { const { staff, companies, contacts, links, outbox, leads } = await api.load(); const x = await api.load(); save(`griffin-crm-backup-${dayKey()}.json`, JSON.stringify({ saved_at: new Date().toISOString(), staff, companies, contacts, links, outbox, leads, activities: await api.allActivities(), proposals: x.proposals, proposal_lines: x.plines, deliverables: x.deliverables, invoices: x.invoices, invoice_lines: x.ilines, payments: x.payments, engagements: x.engagements, engagement_steps: x.steps, engagement_forms: x.forms, engagement_tasks: x.items, time_entries: x.time, snapshots: x.snapshots }, null, 1), 'application/json'); }, b);
 });
 document.addEventListener('submit', (e) => {
   if (!me || e.target.closest('#dialog-root')) return;
@@ -1222,6 +1230,7 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (!me || e.target.closest('#dialog-root')) return;
+  if (eg.onChange(e.target)) return;
   if (e.target.dataset.status) { const [k, id] = e.target.dataset.status.split(':'); return changeStatus(k, id, e.target.value).then(() => dialogOpen && render()); }
   if ('hfilter' in e.target.dataset) { rec.filter = e.target.value; return render(); }
   filterEvent(e);
@@ -1237,6 +1246,8 @@ document.addEventListener('input', (e) => {
 window.addEventListener('hashchange', () => { if (me) open(); });
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60000);
+
+eg.initEngage({ get S() { return S; }, me: () => me, esc, when, day, dayKey, options, toast, attempt, dialog, confirmBox, reload: () => reload(), go, render: () => render(), api, staffName, coName, tidy, printSheet });
 
 // ---------------------------------------------------------------- sign in
 let uid = null;
