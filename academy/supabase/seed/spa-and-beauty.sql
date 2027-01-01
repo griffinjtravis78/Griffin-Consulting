@@ -2,8 +2,8 @@
 begin;
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'SOC-160', 'Social Media for a Premium Tanning & Beauty Spa', 'For the clerk, manager or sales associate who runs a tanning and beauty spa''s social media. Choose the right channels, show real results honestly, plan a weekly rhythm and seasonal calendar, follow the rules on tanning claims, memberships, reviews and texts, protect client privacy and measure bookings. Seven modules, about three hours.', 'Spa & Beauty',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'SOC-160', 'Social Media for a Premium Tanning & Beauty Spa', 'For the clerk, manager or sales associate who runs a tanning and beauty spa''s social media. Choose the right channels, show real results honestly, plan a weekly rhythm and seasonal calendar, follow the rules on tanning claims, memberships, reviews and texts, protect client privacy and measure bookings. Seven modules, about three hours.', 'Spa & Beauty', 'Clerks, managers or sales associates who run a spa''s social media',
          999, false, 0
   where not exists (select 1 from public.courses where course_number = 'SOC-160' and tenant_id is null)
   returning id
@@ -185,8 +185,8 @@ Laws and platform rules change. Citations reflect sources reviewed in December 2
 ) as v(n, t, b);
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'SPA-130', 'Front Desk Excellence for a Premium Tanning & Beauty Spa', 'For front desk clerks, sales associates and shift leads at an upscale tanning and beauty spa. Deliver a luxury welcome, match guests to the right services, sell memberships honestly, explain terms clearly, and follow the safety, consent and policy rules that protect guests and the business. Seven modules, about two and a half hours.', 'Spa & Beauty',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'SPA-130', 'Front Desk Excellence for a Premium Tanning & Beauty Spa', 'For front desk clerks, sales associates and shift leads at an upscale tanning and beauty spa. Deliver a luxury welcome, match guests to the right services, sell memberships honestly, explain terms clearly, and follow the safety, consent and policy rules that protect guests and the business. Seven modules, about two and a half hours.', 'Spa & Beauty', 'Front desk clerks, sales associates and shift leads at a spa',
          999, false, 0
   where not exists (select 1 from public.courses where course_number = 'SPA-130' and tenant_id is null)
   returning id

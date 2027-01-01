@@ -108,6 +108,7 @@ function renderLibrary() {
                 ${isLocked(c) ? `<span class="ga-pill ga-pill-amber">&#128274; ${price(c)}</span>` : done ? '<span class="ga-pill ga-pill-green">Completed</span>' : pct > 0 ? '<span class="ga-pill ga-pill-amber">In progress</span>' : ''}
               </div>
               <h3 class="font-bold text-[#F3E5AB]">${esc(c.title)}</h3>
+              ${c.audience ? `<p class="text-xs text-[#E6DCC0]"><span class="font-semibold text-[#C5A059]">Audience:</span> ${esc(c.audience)}</p>` : ''}
               <p class="text-xs text-[#CFC4A6] leading-relaxed flex-grow">${esc(c.description || '')}</p>
               <div>
                 <div class="flex justify-between text-[11px] text-[#B9AE90] mb-1"><span>${isLocked(c) ? 'Locked' : `${c.lessons.length} lessons`}</span><span>${pct}%</span></div>
@@ -146,6 +147,7 @@ function lockedView(c) {
     <div class="ga-card p-8 max-w-2xl space-y-5">
       ${c.course_number ? `<span class="ga-pill ga-pill-gold font-mono">${esc(c.course_number)}</span>` : ''}
       <h2 class="text-2xl font-bold text-[#F3E5AB]">${esc(c.title)}</h2>
+      ${c.audience ? `<p class="text-sm text-[#E6DCC0]"><span class="font-semibold text-[#C5A059]">Audience:</span> ${esc(c.audience)}</p>` : ''}
       <p class="text-sm text-[#CFC4A6] leading-relaxed">${esc(c.description || '')}</p>
       <p class="text-3xl font-bold ga-gold-text">${price(c)}</p>
       <div class="flex flex-wrap gap-3">
@@ -182,6 +184,7 @@ function openCourse(id, lessonId) {
         <div>
           ${c.course_number ? `<span class="ga-pill ga-pill-gold font-mono">${esc(c.course_number)}</span>` : ''}
           <h2 class="mt-2 text-lg font-bold text-[#F3E5AB]">${esc(c.title)}</h2>
+          ${c.audience ? `<p class="text-xs text-[#E6DCC0] mt-1"><span class="font-semibold text-[#C5A059]">Audience:</span> ${esc(c.audience)}</p>` : ''}
           <p class="text-xs text-[#B9AE90] mt-1">${pct}% complete${Number(c.ceu_credits) > 0 ? ` · ${esc(c.ceu_credits)} CEUs` : ''}</p>
         </div>
         <ol class="space-y-1">

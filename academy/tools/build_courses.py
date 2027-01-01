@@ -5,7 +5,7 @@ For each content/<bundle>/*.md file this writes:
   - a SCORM 1.2 package (dist/scorm/<course_number>.zip) that runs in any SCORM LMS
   - seed SQL (supabase/seed/<bundle>.sql) that loads the course as reading lessons
 
-Markdown format: front matter (course_number, title, category, description,
+Markdown format: front matter (course_number, title, category, audience, description,
 price_cents), then one "# Lesson: <title>" heading per lesson. Inside a lesson:
 "## " subheadings, "- " bullets, "> " quotes and **bold**.
 Usage: python3 tools/build_courses.py
@@ -291,8 +291,8 @@ def build_sql(courses):
         lessons = reading(lessons)
         out.append(f"""
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select {sql_str(meta['course_number'])}, {sql_str(meta['title'])}, {sql_str(meta['description'])}, {sql_str(meta['category'])},
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select {sql_str(meta['course_number'])}, {sql_str(meta['title'])}, {sql_str(meta['description'])}, {sql_str(meta['category'])}, {sql_str(meta.get('audience')) if meta.get('audience') else 'null'},
          {int(meta.get('price_cents', 0))}, {str(meta.get('catalog_visible', 'false')).lower()}, 0
   where not exists (select 1 from public.courses where course_number = {sql_str(meta['course_number'])} and tenant_id is null)
   returning id

@@ -2,8 +2,8 @@
 begin;
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'GCP-100', 'Working with Griffin Consulting: Your Client Portal', 'For client sponsors, approvers, leads and subject matter experts. How a Griffin Consulting engagement runs, and what you do in the client portal: sign in, sign, approve, review, pay and ask for access. Five short lessons and a knowledge check, about 15 minutes.', 'Client Onboarding',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'GCP-100', 'Working with Griffin Consulting: Your Client Portal', 'For client sponsors, approvers, leads and subject matter experts. How a Griffin Consulting engagement runs, and what you do in the client portal: sign in, sign, approve, review, pay and ask for access. Five short lessons and a knowledge check, about 15 minutes.', 'Client Onboarding', 'Client sponsors, approvers, leads and subject matter experts',
          0, true, 0
   where not exists (select 1 from public.courses where course_number = 'GCP-100' and tenant_id is null)
   returning id
