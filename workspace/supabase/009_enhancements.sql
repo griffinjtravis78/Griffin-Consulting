@@ -464,6 +464,7 @@ begin
   if a.kind = 'contract' then
     if a.proposal_id is not null and exists (select 1 from public.crm_proposals where id = a.proposal_id and status = 'Accepted') then
       perform private.crm_engagement_open(a.proposal_id);
+      perform set_config('crm.action', 'on', true);   -- opening the engagement clears the flag
       update public.crm_agreements set engagement_id = (select id from public.crm_engagements where proposal_id = a.proposal_id), applied_at = now() where id = p_id;
     end if;
   else
@@ -483,8 +484,10 @@ begin
       insert into public.crm_invoice_lines (invoice_id, sort, code, description, hours, rate, rate_note, unit)
       values (inv, 1, null, 'Change order ' || a.number || ': ' || a.title, case when a.hours > 0 then a.hours else 1 end,
               round(a.amount / case when a.hours > 0 then a.hours else 1 end, 2), 'Approved change order ' || a.number, 'hour');
+      perform set_config('crm.action', 'on', true);
       update public.crm_agreements set invoice_id = inv where id = p_id;
     end if;
+    perform set_config('crm.action', 'on', true);
     update public.crm_agreements set applied_at = now() where id = p_id;
   end if;
   perform set_config('crm.action', '', true);
