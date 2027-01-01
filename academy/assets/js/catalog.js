@@ -1,4 +1,5 @@
 import { supabase, esc, safeUrl, toast, TERMS_VERSION } from './app.js?v=20261229a';
+import { section, tools, wire } from './accordion.js?v=20261231b';
 
 const price = (c) => (c.price_cents > 0 ? `$${(c.price_cents / 100).toFixed(2)}` : 'Free');
 
@@ -10,9 +11,9 @@ const price = (c) => (c.price_cents > 0 ? `$${(c.price_cents / 100).toFixed(2)}`
   if (error || !data?.length) { el.innerHTML = '<p class="text-sm text-[#B9AE90] text-center">New courses are on the way. Check back soon.</p>'; return; }
   const groups = {};
   data.forEach((c) => (groups[c.category || 'Courses'] ||= []).push(c));
-  el.innerHTML = Object.entries(groups).map(([cat, list]) => `<div>
-    <h3 class="text-sm font-bold tracking-[.2em] uppercase text-[#C5A059] mb-4">${esc(cat)}</h3>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">${list.map((c) => `<article class="ga-card overflow-hidden flex flex-col">
+  const cats = Object.keys(groups);
+  el.innerHTML = (cats.length > 1 ? tools() : '') + Object.entries(groups).map(([cat, list]) => section(cat, cat, `${list.length} course${list.length === 1 ? '' : 's'}`, `
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 pt-2">${list.map((c) => `<article class="ga-card overflow-hidden flex flex-col">
       ${safeUrl(c.thumbnail_url) ? `<img src="${esc(safeUrl(c.thumbnail_url))}" alt="" class="w-full h-36 object-cover">` : '<div class="h-2 ga-rule"></div>'}
       <div class="p-5 flex flex-col gap-3 flex-grow">
         ${c.course_number ? `<span class="ga-pill ga-pill-gold font-mono w-fit">${esc(c.course_number)}</span>` : ''}
@@ -20,7 +21,8 @@ const price = (c) => (c.price_cents > 0 ? `$${(c.price_cents / 100).toFixed(2)}`
         ${c.audience ? `<p class="text-xs text-[#E6DCC0]"><span class="font-semibold text-[#C5A059]">Audience:</span> ${esc(c.audience)}</p>` : ''}
         <p class="text-xs text-[#CFC4A6] leading-relaxed flex-grow">${esc(c.description || '')}</p>
         <p class="text-xl font-bold ga-gold-text">${price(c)}</p>
-      </div></article>`).join('')}</div></div>`).join('');
+      </div></article>`).join('')}</div>`, 3)).join('');
+  wire(el, 'ga-acc-catalog', (cat) => cat === cats[0] || cats.length === 1);
 })();
 
 document.getElementById('signup-form').addEventListener('submit', async (e) => {

@@ -1,5 +1,6 @@
 // Griffin Academy: administration (tenant admins and the super admin)
 import { supabase, checkAuth, signOut, esc, safeUrl, toast, accessToken } from './app.js?v=20261229a';
+import { section, tools, wire } from './accordion.js?v=20261231b';
 import { SUPABASE_URL } from './config.js?v=20261229a';
 import { uploadScormZip } from './scorm.js?v=20261229a';
 import { renderFinancials } from './financials.js?v=20261229a';
@@ -105,13 +106,26 @@ function renderCourses() {
       <button type="submit" class="ga-btn ga-btn-gold w-full">${editingCourseId ? 'Save course' : 'Create course'}</button>
     </form>
     <div class="space-y-4" id="course-list">
-      ${courses.length ? courses.map(courseCard).join('') : '<div class="ga-card p-6 text-sm">No courses yet.</div>'}
+      ${courses.length ? courseGroups() : '<div class="ga-card p-6 text-sm">No courses yet.</div>'}
     </div>
   </div>`;
   $('course-form').addEventListener('submit', saveCourse);
   $('course-cancel')?.addEventListener('click', () => { editingCourseId = null; renderCourses(); });
+  const editCat = courses.find((x) => x.id === editingCourseId)?.category || null;
+  wire($('course-list'), 'ga-acc-admin', (cat) => cat === (editCat || '') || false);
+  if (editCat) $('course-list').querySelector(`details[data-acc="${CSS.escape(editCat)}"]`)?.setAttribute('open', '');
   $('course-list').addEventListener('click', courseListClick);
   $('course-list').addEventListener('submit', addLesson);
+}
+
+function courseGroups() {
+  const groups = {};
+  courses.forEach((c) => (groups[c.category || 'No category'] ||= []).push(c));
+  return (Object.keys(groups).length > 1 ? tools() : '') + Object.entries(groups).map(([cat, list]) => {
+    const archived = list.filter((c) => c.archived).length;
+    const meta = `${list.length} course${list.length === 1 ? '' : 's'}${archived ? ` · ${archived} archived` : ''}`;
+    return section(cat, cat, meta, `<div class="space-y-4 pt-2">${list.map(courseCard).join('')}</div>`);
+  }).join('');
 }
 
 function courseCard(c) {

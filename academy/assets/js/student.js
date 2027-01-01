@@ -1,5 +1,6 @@
 // Griffin Academy: student portal
 import { supabase, checkAuth, signOut, esc, safeUrl, toast, renderLessonBody } from './app.js?v=20261229a';
+import { section, tools, wire } from './accordion.js?v=20261231b';
 import { openCertificate } from './certificate.js?v=20261229a';
 import { isScormRef, ensureScormServer, scormLaunchUrl, installScormApi } from './scorm.js?v=20261229a';
 import { celebrate, loadGame, dashboardHtml, leaderboardHtml, quizHtml, mountQuiz, scenarioHtml, mountScenario } from './game.js?v=20261229a';
@@ -86,6 +87,12 @@ const progressOf = (c) => {
   return Math.round((c.lessons.filter((l) => doneLessons.has(l.id)).length / c.lessons.length) * 100);
 };
 
+function groupMeta(list) {
+  const done = list.filter((c) => isComplete(c.id)).length;
+  const going = list.filter((c) => !isComplete(c.id) && progressOf(c) > 0).length;
+  return [`${list.length} course${list.length === 1 ? '' : 's'}`, going ? `${going} in progress` : '', done ? `${done} completed` : ''].filter(Boolean).join(' · ');
+}
+
 function renderLibrary() {
   const lib = document.getElementById('course-library');
   if (!courses.length) { lib.innerHTML = '<div class="ga-card p-6 text-sm">No courses are assigned to your organization yet.</div>'; return; }
@@ -94,10 +101,9 @@ function renderLibrary() {
   lib.innerHTML = `<div id="game-dash"></div><form id="redeem-form" class="ga-card p-4 flex flex-wrap items-end gap-3">
       <div class="flex-grow min-w-[220px]"><label class="ga-label" for="redeem-code">Have an access code?</label>
         <input id="redeem-code" class="ga-input font-mono uppercase" placeholder="ENTER-CODE" autocomplete="off"></div>
-      <button type="submit" class="ga-btn ga-btn-gold">Unlock</button></form>` + Object.entries(groups).map(([cat, list]) => `
-    <section aria-label="${esc(cat)}">
-      <h2 class="text-sm font-bold tracking-[.2em] uppercase text-[#C5A059] mb-4">${esc(cat)}</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <button type="submit" class="ga-btn ga-btn-gold">Unlock</button></form>
+      <div id="course-groups">${Object.keys(groups).length > 1 ? tools() : ''}` + Object.entries(groups).map(([cat, list]) => section(cat, cat, groupMeta(list), `
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pt-2">
         ${list.map((c) => {
           const pct = progressOf(c), done = isComplete(c.id), thumb = safeUrl(c.thumbnail_url);
           return `<button type="button" data-open="${c.id}" class="ga-card ga-card-hover text-left overflow-hidden flex flex-col">
@@ -118,8 +124,11 @@ function renderLibrary() {
             </div>
           </button>`;
         }).join('')}
-      </div>
-    </section>`).join('');
+      </div>`)).join('') + '</div>';
+  const cats = Object.keys(groups);
+  const active = new Set(courses.filter((c) => !isComplete(c.id) && progressOf(c) > 0).map((c) => c.category || 'Courses'));
+  // First visit: open categories with courses in progress, or the first category if none are.
+  wire(document.getElementById('course-groups'), `ga-acc-lib-${me.id}`, (cat) => (active.size ? active.has(cat) : cat === cats[0]) || cats.length === 1);
   lib.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openCourse(Number(b.dataset.open))));
   refreshDashboard();
   document.getElementById('redeem-form').addEventListener('submit', (e) => { e.preventDefault(); redeem(document.getElementById('redeem-code').value); });
