@@ -294,6 +294,8 @@ begin
     select coalesce(sum(greatest(est_hours - actual_hours, 0)), 0) into remaining from public.crm_eng_steps
      where engagement_id = e.id and kind = 'step' and status not in ('Done','Not applicable');
     if target <= 0 then raise exception 'The approved hours are already used. Raise a change order for more hours.'; end if;
+    -- finished steps count what they actually took, so the plan adds up to the approved hours
+    update public.crm_eng_steps set est_hours = actual_hours where engagement_id = e.id and kind = 'step' and status = 'Done';
     if remaining > 0 then
       factor := target / remaining;
       update public.crm_eng_steps set est_hours = greatest(round((actual_hours + greatest(est_hours - actual_hours, 0) * factor) * 4) / 4, 0.25)
@@ -730,6 +732,196 @@ begin
 end $$;
 revoke execute on function public.crm_invoice_mark(uuid, text, text), public.portal_invoice_viewed(uuid) from public, anon;
 grant execute on function public.crm_invoice_mark(uuid, text, text), public.portal_invoice_viewed(uuid) to authenticated;
+
+-- ================================================================ 9. client portal roles: approvers and reviewers
+-- Approver (full): everything in the portal. Reviewer (leads and SMEs): only the materials and communications sent to them for review.
+alter table public.crm_portal_access add column if not exists role text not null default 'full' check (role in ('full','reviewer'));
+
+create or replace function private.portal_is_full(p_company uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.crm_portal_access a join auth.users u on u.id = auth.uid() and lower(u.email) = lower(a.email) and u.email_confirmed_at is not null
+                 where a.company_id = p_company and a.active and a.role = 'full')
+$$;
+-- every existing portal function that calls portal_check now needs the full role
+create or replace function private.portal_check(p_company uuid) returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_company is null or not exists (select 1 from private.portal_companies() x where x = p_company) then
+    raise exception 'You do not have access to this organization.';
+  end if;
+  if not private.portal_is_full(p_company) then raise exception 'Your portal access is for reviewing training materials only.'; end if;
+end $$;
+create or replace function private.portal_check_any(p_company uuid) returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_company is null or not exists (select 1 from private.portal_companies() x where x = p_company) then
+    raise exception 'You do not have access to this organization.';
+  end if;
+end $$;
+
+create or replace function public.crm_portal_set_role(p_id uuid, p_role text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.is_crm_staff() then raise exception 'Partners only.'; end if;
+  if p_role not in ('full','reviewer') then raise exception 'Choose Approver or Reviewer.'; end if;
+  update public.crm_portal_access set role = p_role where id = p_id;
+  if not found then raise exception 'Portal access not found.'; end if;
+end $$;
+
+create table public.crm_item_reviews (
+  id uuid primary key default gen_random_uuid(),
+  item_id uuid not null references public.crm_eng_items (id) on delete cascade,
+  engagement_id uuid not null references public.crm_engagements (id) on delete cascade,
+  company_id uuid not null references public.crm_companies (id),
+  seq int not null default 1,
+  email text not null, name text,
+  status text not null default 'Ready' check (status in ('Ready','Approved','Changes requested','Forwarded','Cancelled')),
+  note text check (note is null or note !~ '\d{9,}'),
+  decided_at timestamptz, decided_name text,
+  sent_note text,
+  notified_at timestamptz,
+  created_at timestamptz not null default now(), created_by uuid default auth.uid()
+);
+create index crm_item_reviews_item on public.crm_item_reviews (item_id, seq);
+create index crm_item_reviews_email on public.crm_item_reviews (lower(email)) where status = 'Ready';
+alter table public.crm_item_reviews enable row level security;
+create policy crm_item_reviews_read on public.crm_item_reviews for select to authenticated
+  using ((select private.is_crm_staff()) or engagement_id in (select private.crm_analyst_engagements()));
+grant select on public.crm_item_reviews to authenticated;
+
+create or replace function private.crm_review_status(p_kind text, p_outcome text) returns text
+language sql immutable set search_path = '' as $$
+  select case p_kind when 'communication' then case p_outcome when 'sent' then 'In review' when 'approve' then 'Approved' else 'Drafting' end
+                     else case p_outcome when 'sent' then 'Client review' when 'approve' then 'Approved' else 'Revising' end end
+$$;
+
+-- staff send a material or communication to a client reviewer
+create or replace function public.crm_item_send_review(p_item uuid, p_email text, p_note text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare i public.crm_eng_items; co uuid; em text := lower(nullif(btrim(p_email), '')); nm text;
+begin
+  if not private.is_crm_member() then raise exception 'Workspace staff only.'; end if;
+  select * into i from public.crm_eng_items where id = p_item for update;
+  if i.id is null then raise exception 'Task not found.'; end if;
+  if not private.is_crm_staff() and i.owner is distinct from auth.uid() then raise exception 'Only the task owner or a partner can send it for review.'; end if;
+  if i.kind not in ('material','communication') then raise exception 'Only training materials and communications go to client reviewers.'; end if;
+  if not i.client_visible then raise exception 'Tick Show in the client portal on this task first.'; end if;
+  select company_id into co from public.crm_engagements where id = i.engagement_id;
+  select coalesce(nullif(btrim(concat_ws(' ', k.first_name, k.last_name)), ''), a.email) into nm from public.crm_portal_access a
+    left join public.crm_contacts k on k.id = a.contact_id where a.company_id = co and a.active and lower(a.email) = em;
+  if nm is null then raise exception 'Give % client portal access first (company page, Client portal).', coalesce(em, 'the reviewer'); end if;
+  if coalesce(p_note, '') ~ '\d{9,}' then raise exception 'Leave account and ID numbers out of notes.'; end if;
+  update public.crm_item_reviews set status = 'Cancelled' where item_id = p_item and status = 'Ready';
+  insert into public.crm_item_reviews (item_id, engagement_id, company_id, seq, email, name, sent_note)
+  values (p_item, i.engagement_id, co, coalesce((select max(seq) from public.crm_item_reviews where item_id = p_item), 0) + 1, em, nm, nullif(btrim(p_note), ''));
+  perform set_config('crm.action', 'on', true);
+  update public.crm_eng_items set status = private.crm_review_status(i.kind, 'sent') where id = p_item;
+  perform set_config('crm.action', '', true);
+  insert into public.crm_doc_events (kind, doc_id, company_id, event, note, side, by_user, by_name)
+  values ('engagement', i.engagement_id, co, i.title || ' sent to ' || nm || ' for review', nullif(btrim(p_note), ''), 'staff', auth.uid(),
+          coalesce((select name from public.crm_staff where user_id = auth.uid()), 'Griffin Consulting'));
+end $$;
+
+-- the reviewer's list: what is waiting for them and what they already decided
+create or replace function public.portal_reviews(p_company uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me text := private.portal_email();
+begin
+  perform private.portal_check_any(p_company);
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'status', r.status, 'seq', r.seq, 'sent_note', r.sent_note, 'created_at', r.created_at,
+      'decided_at', r.decided_at, 'note', r.note,
+      'item', jsonb_build_object('id', i.id, 'kind', i.kind, 'title', i.title, 'status', i.status, 'plan_end', i.plan_end,
+               'details', i.details - array['reviews','notes','draft','checks'],
+               'files', case when r.status = 'Ready' then (select coalesce(jsonb_agg(jsonb_build_object('name', x ->> 'name', 'path', x ->> 'path', 'at', x ->> 'at')), '[]') from jsonb_array_elements(i.files) x) else '[]'::jsonb end),
+      'engagement', (select jsonb_build_object('number', e.number, 'title', e.title) from public.crm_engagements e where e.id = r.engagement_id),
+      'history', (select coalesce(jsonb_agg(jsonb_build_object('seq', h.seq, 'name', h.name, 'status', h.status, 'note', h.note, 'decided_at', h.decided_at) order by h.seq), '[]')
+                  from public.crm_item_reviews h where h.item_id = r.item_id and h.status <> 'Cancelled'))
+      order by (r.status = 'Ready') desc, r.created_at desc), '[]')
+    from public.crm_item_reviews r join public.crm_eng_items i on i.id = r.item_id
+    where r.company_id = p_company and lower(r.email) = me and r.status <> 'Cancelled');
+end $$;
+
+create or replace function public.portal_review_decide(p_review uuid, p_decision text, p_note text, p_next text default null, p_name text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.crm_item_reviews; i public.crm_eng_items; nx text := lower(nullif(btrim(p_next), '')); nm text; who text;
+begin
+  select * into r from public.crm_item_reviews where id = p_review for update;
+  if r.id is null then raise exception 'Review not found.'; end if;
+  perform private.portal_check_any(r.company_id);
+  if lower(r.email) <> private.portal_email() then raise exception 'This review was sent to someone else.'; end if;
+  if r.status <> 'Ready' then raise exception 'You already decided this one.'; end if;
+  if p_decision not in ('approve','changes','forward') then raise exception 'Choose approve, request changes or send to the next reviewer.'; end if;
+  if p_decision = 'changes' and nullif(btrim(p_note), '') is null then raise exception 'Say what needs to change.'; end if;
+  if coalesce(p_note, '') ~ '\d{9,}' then raise exception 'Leave account and ID numbers out of notes.'; end if;
+  who := coalesce(nullif(btrim(p_name), ''), r.name, private.portal_name());
+  select * into i from public.crm_eng_items where id = r.item_id for update;
+  if p_decision = 'forward' then
+    if nx is null then raise exception 'Choose who reviews it next.'; end if;
+    if nx = lower(r.email) then raise exception 'Choose someone else.'; end if;
+    select coalesce(nullif(btrim(concat_ws(' ', k.first_name, k.last_name)), ''), a.email) into nm from public.crm_portal_access a
+      left join public.crm_contacts k on k.id = a.contact_id where a.company_id = r.company_id and a.active and lower(a.email) = nx;
+    if nm is null then raise exception 'That person does not have portal access. Ask Griffin Consulting to add them.'; end if;
+    update public.crm_item_reviews set status = 'Forwarded', note = nullif(btrim(p_note), ''), decided_at = now(), decided_name = who where id = r.id;
+    insert into public.crm_item_reviews (item_id, engagement_id, company_id, seq, email, name, sent_note, created_by)
+    values (r.item_id, r.engagement_id, r.company_id, r.seq + 1, nx, nm, 'From ' || who || coalesce(': ' || nullif(btrim(p_note), ''), ''), null);
+  else
+    update public.crm_item_reviews set status = case p_decision when 'approve' then 'Approved' else 'Changes requested' end, note = nullif(btrim(p_note), ''),
+      decided_at = now(), decided_name = who where id = r.id;
+    perform set_config('crm.action', 'on', true);
+    update public.crm_eng_items set status = private.crm_review_status(i.kind, p_decision) where id = i.id;
+    perform set_config('crm.action', '', true);
+  end if;
+  insert into public.crm_doc_events (kind, doc_id, company_id, event, note, side, by_name)
+  values ('engagement', r.engagement_id, r.company_id, i.title || ': ' || case p_decision when 'approve' then 'approved by the client' when 'changes' then 'changes requested' else 'sent to ' || nm || ' for review' end,
+          nullif(btrim(p_note), ''), 'client', who);
+  perform private.crm_post(r.company_id, null, i.title || ': ' || case p_decision when 'approve' then 'client approved; ready for Griffin Consulting to finalize' when 'changes' then 'changes requested' else 'forwarded to ' || nm end,
+    concat_ws(E'\n', 'By ' || who || ' in the client portal.', nullif(btrim(p_note), '')));
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- reviewers can open the files of what is waiting for them
+create policy crm_files_portal_review_read on storage.objects for select to authenticated
+  using (bucket_id = 'crm-files' and exists (
+    select 1 from public.crm_item_reviews r join public.crm_eng_items i on i.id = r.item_id, jsonb_array_elements(i.files) x
+    where r.status = 'Ready' and lower(r.email) = (select private.portal_email()) and r.company_id in (select private.portal_companies()) and x ->> 'path' = name));
+
+-- a reviewer signing in sees only their reviews
+do $$
+declare def text; was text := 'perform private.portal_check(co);';
+begin
+  def := pg_get_functiondef('public.portal_load(uuid)'::regprocedure);
+  if position(was in def) = 0 then raise exception 'portal_load has changed; update 009 before running it.'; end if;
+  def := replace(def, was, 'if not private.portal_is_full(co) then
+    return jsonb_build_object(''name'', private.portal_name(), ''today'', today, ''companies'', cos, ''role'', ''reviewer'',
+      ''company'', (select jsonb_build_object(''id'', x.id, ''name'', x.name) from public.crm_companies x where x.id = co), ''reviews'', public.portal_reviews(co));
+  end if;
+  perform private.portal_check(co);');
+  def := replace(def, '''name'', private.portal_name(), ''today'', today, ''companies'', cos,' || E'\n' || '    ''company''',
+                      '''name'', private.portal_name(), ''today'', today, ''companies'', cos, ''role'', ''full'', ''reviews'', public.portal_reviews(co),' || E'\n' || '    ''company''');
+  execute def;
+end $$;
+
+-- review emails join the signing emails
+create or replace function public.crm_review_notify() returns int
+language plpgsql security definer set search_path = '' as $$
+declare r record; n int := 0;
+begin
+  if not private.is_crm_staff() or not exists (select 1 from public.crm_mailboxes where user_id = auth.uid()) then return 0; end if;
+  for r in select v.*, i.title, c.name co from public.crm_item_reviews v join public.crm_eng_items i on i.id = v.item_id join public.crm_companies c on c.id = v.company_id
+           where v.status = 'Ready' and v.notified_at is null and not c.do_not_contact for update of v loop
+    insert into public.crm_outbox (company_id, to_email, subject, body)
+    values (r.company_id, r.email, 'Please review: ' || r.title,
+      'Hello ' || coalesce(r.name, '') || E',\n\n' || r.title || E' is ready for your review.\n' || coalesce(E'\n' || r.sent_note || E'\n', '')
+      || E'\nSign in to the client portal to open it, then approve it, request changes, or send it to the next reviewer:\nhttps://griffinconsult.solutions/portal/#reviews\n\nGriffin Consulting\n417-438-4173');
+    update public.crm_item_reviews set notified_at = now() where id = r.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.crm_portal_set_role(uuid, text), public.crm_item_send_review(uuid, text, text), public.portal_reviews(uuid),
+  public.portal_review_decide(uuid, text, text, text, text), public.crm_review_notify() from public, anon;
+grant execute on function public.crm_portal_set_role(uuid, text), public.crm_item_send_review(uuid, text, text), public.portal_reviews(uuid),
+  public.portal_review_decide(uuid, text, text, text, text), public.crm_review_notify() to authenticated;
 
 -- ================================================================ function access
 grant execute on all functions in schema private to authenticated;
