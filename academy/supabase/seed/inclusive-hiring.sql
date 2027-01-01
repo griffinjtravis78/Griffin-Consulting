@@ -2,8 +2,8 @@
 begin;
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'IHB-100', 'Inclusive Hiring for Small Businesses', 'For owners and managers of businesses with 1 to 50 employees in Arkansas, Kansas, Missouri and Oklahoma. Fill hard-to-fill roles by designing jobs around the work that needs doing, open them to qualified people in your community, and keep the people you hire. Six modules, about six hours, with downloadable job aids.', 'Inclusive Hiring',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'IHB-100', 'Inclusive Hiring for Small Businesses', 'For owners and managers of businesses with 1 to 50 employees in Arkansas, Kansas, Missouri and Oklahoma. Fill hard-to-fill roles by designing jobs around the work that needs doing, open them to qualified people in your community, and keep the people you hire. Six modules, about six hours, with downloadable job aids.', 'Inclusive Hiring', 'Owners and managers of businesses with 1 to 50 employees (AR, KS, MO, OK)',
          4999, false, 0
   where not exists (select 1 from public.courses where course_number = 'IHB-100' and tenant_id is null)
   returning id

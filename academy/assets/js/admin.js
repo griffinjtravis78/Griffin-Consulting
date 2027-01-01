@@ -94,6 +94,7 @@ function renderCourses() {
       <div><label class="ga-label" for="c-title">Title</label><input id="c-title" required class="${inputCls}" value="${esc(c.title)}"></div>
       <div><label class="ga-label" for="c-cat">Category</label><input id="c-cat" class="${inputCls}" value="${esc(c.category)}" placeholder="New Supervisor" list="cat-list">
         <datalist id="cat-list">${[...new Set(courses.map((x) => x.category).filter(Boolean))].map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div>
+      <div><label class="ga-label" for="c-aud">Audience (who this course is for)</label><input id="c-aud" class="${inputCls}" value="${esc(c.audience)}" placeholder="New supervisors and team leads"></div>
       <div><label class="ga-label" for="c-desc">Description</label><textarea id="c-desc" rows="3" class="${inputCls}">${esc(c.description)}</textarea></div>
       <div class="grid grid-cols-2 gap-3 items-end">
         <div><label class="ga-label" for="c-price">Price (USD, 0 = free)</label><input id="c-price" type="number" min="0" step="0.01" class="${inputCls}" value="${esc(((c.price_cents ?? 0) / 100).toFixed(2))}"></div>
@@ -212,7 +213,7 @@ async function saveCourse(e) {
   e.preventDefault();
   const payload = {
     course_number: v('c-num') || null, title: v('c-title'), description: v('c-desc') || null,
-    category: v('c-cat') || null, ceu_credits: Number(v('c-ceu')) || 0,
+    category: v('c-cat') || null, audience: v('c-aud') || null, ceu_credits: Number(v('c-ceu')) || 0,
     price_cents: Math.round((Number(v('c-price')) || 0) * 100),
   };
   if (!payload.title) return toast('A title is required.', 'error');

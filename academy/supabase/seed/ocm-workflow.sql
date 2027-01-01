@@ -2,8 +2,8 @@
 begin;
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'OCM-100', 'Using OCM Workflow', 'A lesson for every part of OCM Workflow by Simmons & Griffin, from your first sign-in to scheduling, dashboards and change management. Included free with an OCM Workflow subscription.', 'OCM Workflow',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'OCM-100', 'Using OCM Workflow', 'A lesson for every part of OCM Workflow by Simmons & Griffin, from your first sign-in to scheduling, dashboards and change management. Included free with an OCM Workflow subscription.', 'OCM Workflow', 'OCM Workflow users: change managers, trainers, project teams',
          999, false, 0
   where not exists (select 1 from public.courses where course_number = 'OCM-100' and tenant_id is null)
   returning id

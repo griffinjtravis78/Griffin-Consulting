@@ -2,8 +2,8 @@
 begin;
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'BVB-203', 'Buy vs. Build Decisions', 'Decide whether to buy, subscribe to or build a system or program by weighing total cost, fit, delivery risk and vendor risk.', 'Decision Making',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'BVB-203', 'Buy vs. Build Decisions', 'Decide whether to buy, subscribe to or build a system or program by weighing total cost, fit, delivery risk and vendor risk.', 'Decision Making', 'Managers, IT and project leads, decision makers',
          999, false, 0
   where not exists (select 1 from public.courses where course_number = 'BVB-203' and tenant_id is null)
   returning id
@@ -107,8 +107,8 @@ For a recent technology change you lived through, what went well and what would 
 ) as v(n, t, b);
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'IDD-210', 'Designing Training with the ADDIE Model', 'Build training that works: needs assessment, gap analysis, course architecture, content creation and validation, and delivery and rollout.', 'Instructional Design',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'IDD-210', 'Designing Training with the ADDIE Model', 'Build training that works: needs assessment, gap analysis, course architecture, content creation and validation, and delivery and rollout.', 'Instructional Design', 'Trainers, instructional designers, HR and L&D staff',
          999, false, 0
   where not exists (select 1 from public.courses where course_number = 'IDD-210' and tenant_id is null)
   returning id
@@ -211,8 +211,8 @@ For a course you''re responsible for, name one measure at each of the four level
 ) as v(n, t, b);
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'PSR-201', 'Identifying the Problem and Root Cause Analysis', 'Stop fixing symptoms: define a problem precisely, find its verified root cause and put a countermeasure in place that keeps it from coming back.', 'Problem Solving',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'PSR-201', 'Identifying the Problem and Root Cause Analysis', 'Stop fixing symptoms: define a problem precisely, find its verified root cause and put a countermeasure in place that keeps it from coming back.', 'Problem Solving', 'Supervisors, team leads, process and quality staff',
          999, false, 0
   where not exists (select 1 from public.courses where course_number = 'PSR-201' and tenant_id is null)
   returning id
@@ -319,8 +319,8 @@ Take one training request you''ve received recently. Run it through the question
 ) as v(n, t, b);
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'ROI-202', 'Determining Return on Investment (ROI)', 'Measure what training and projects are worth: levels of evaluation, public sector value, benefit-cost ratio, payback period and net present value.', 'Performance & ROI',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'ROI-202', 'Determining Return on Investment (ROI)', 'Measure what training and projects are worth: levels of evaluation, public sector value, benefit-cost ratio, payback period and net present value.', 'Performance & ROI', 'Managers, project leads, training and finance staff',
          999, false, 0
   where not exists (select 1 from public.courses where course_number = 'ROI-202' and tenant_id is null)
   returning id

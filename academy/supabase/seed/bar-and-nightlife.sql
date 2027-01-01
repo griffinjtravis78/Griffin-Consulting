@@ -2,8 +2,8 @@
 begin;
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'DJ-140', 'DJing for Bars: Read the Room, Drive Sales, Promote the Venue', 'For DJs, karaoke hosts and emcees who play bars and lounges. Keep guests in the room longer, point them to what the bar wants to sell, bring them back next week, and promote the venue, all without pushing anyone to drink more than they should. Six modules, about two and a half hours.', 'Bar & Nightlife',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'DJ-140', 'DJing for Bars: Read the Room, Drive Sales, Promote the Venue', 'For DJs, karaoke hosts and emcees who play bars and lounges. Keep guests in the room longer, point them to what the bar wants to sell, bring them back next week, and promote the venue, all without pushing anyone to drink more than they should. Six modules, about two and a half hours.', 'Bar & Nightlife', 'DJs, karaoke hosts and emcees who play bars',
          999, false, 0
   where not exists (select 1 from public.courses where course_number = 'DJ-140' and tenant_id is null)
   returning id
@@ -159,8 +159,8 @@ Laws change. Citations reflect sources reviewed in December 2026. This course is
 ) as v(n, t, b);
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'HSP-120', 'Missouri Bartending & Bar Staff: Guest Service, Sales and Responsible Service', 'For bartenders, floor servers, barbacks and shift leads in Missouri bars and restaurants. Deliver service that builds regulars, sell honestly, check IDs, cut off safely, handle money and incidents by the book, and keep the bar respectful for staff and guests. Nine core modules plus role modules for floor servers and barbacks, about four hours.', 'Bar & Nightlife',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'HSP-120', 'Missouri Bartending & Bar Staff: Guest Service, Sales and Responsible Service', 'For bartenders, floor servers, barbacks and shift leads in Missouri bars and restaurants. Deliver service that builds regulars, sell honestly, check IDs, cut off safely, handle money and incidents by the book, and keep the bar respectful for staff and guests. Nine core modules plus role modules for floor servers and barbacks, about four hours.', 'Bar & Nightlife', 'Bartenders, servers, barbacks and shift leads in Missouri',
          999, false, 0
   where not exists (select 1 from public.courses where course_number = 'HSP-120' and tenant_id is null)
   returning id
@@ -480,8 +480,8 @@ Laws change. Citations reflect sources reviewed in December 2026. This course is
 ) as v(n, t, b);
 
 with c as (
-  insert into public.courses (course_number, title, description, category, price_cents, catalog_visible, ceu_credits)
-  select 'SOC-150', 'Social Media for Bars: What, Where and When to Post', 'For the bartender, server or manager who runs a bar''s social media. Choose the right channels, post content that brings people in, follow a weekly posting rhythm, follow the rules for alcohol posts, handle reviews and measure what works. Seven modules, about three hours.', 'Bar & Nightlife',
+  insert into public.courses (course_number, title, description, category, audience, price_cents, catalog_visible, ceu_credits)
+  select 'SOC-150', 'Social Media for Bars: What, Where and When to Post', 'For the bartender, server or manager who runs a bar''s social media. Choose the right channels, post content that brings people in, follow a weekly posting rhythm, follow the rules for alcohol posts, handle reviews and measure what works. Seven modules, about three hours.', 'Bar & Nightlife', 'Bartenders, servers or managers who run a bar''s social media',
          999, false, 0
   where not exists (select 1 from public.courses where course_number = 'SOC-150' and tenant_id is null)
   returning id
