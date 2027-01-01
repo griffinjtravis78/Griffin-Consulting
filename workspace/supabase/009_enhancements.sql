@@ -923,6 +923,222 @@ revoke execute on function public.crm_portal_set_role(uuid, text), public.crm_it
 grant execute on function public.crm_portal_set_role(uuid, text), public.crm_item_send_review(uuid, text, text), public.portal_reviews(uuid),
   public.portal_review_decide(uuid, text, text, text, text), public.crm_review_notify() to authenticated;
 
+-- ================================================================ 10. access requests from the portal: LMS seats and portal access, added or removed
+-- Any portal user (approver or reviewer) asks; a partner approves with one button; the Workspace does the rest and emails the person.
+alter table public.crm_companies add column if not exists tenant_id uuid references public.tenants (id);   -- the client's organization in Griffin Academy
+
+create table public.crm_access_requests (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references public.crm_companies (id),
+  kind text not null check (kind in ('lms_add','lms_remove','portal_add','portal_remove')),
+  person_first text not null check (btrim(person_first) <> '' and length(person_first) <= 60),
+  person_last text not null check (btrim(person_last) <> '' and length(person_last) <= 60),
+  person_name text generated always as (person_first || ' ' || person_last) stored,
+  title text check (title is null or length(title) <= 120), phone text check (phone is null or length(phone) <= 30),
+  access_from date, access_until date check (access_until is null or access_from is null or access_until >= access_from),
+  person_email text not null check (person_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  role text check (role is null or role in ('full','reviewer')),
+  note text check (note is null or (length(note) <= 2000 and note !~ '\d{9,}')),
+  requested_by uuid default auth.uid(), requested_name text, requested_email text,
+  status text not null default 'Pending' check (status in ('Pending','Approved','Declined')),
+  decided_by uuid, decided_at timestamptz, decision_note text check (decision_note is null or decision_note !~ '\d{9,}'), result text,
+  created_at timestamptz not null default now()
+);
+create index crm_access_requests_open on public.crm_access_requests (company_id) where status = 'Pending';
+alter table public.crm_access_requests enable row level security;
+create policy crm_access_requests_read on public.crm_access_requests for select to authenticated using ((select private.is_crm_staff()));
+grant select on public.crm_access_requests to authenticated;
+
+-- people approved for the Academy before they have an account join the client's organization when they sign up
+create table public.crm_lms_invites (
+  email text not null, tenant_id uuid not null references public.tenants (id) on delete cascade, company_id uuid, request_id uuid,
+  created_at timestamptz not null default now(), used_at timestamptz,
+  primary key (email, tenant_id)
+);
+alter table public.crm_lms_invites enable row level security;
+create policy crm_lms_invites_read on public.crm_lms_invites for select to authenticated using ((select private.is_crm_staff()));
+grant select on public.crm_lms_invites to authenticated;
+
+create or replace function private.crm_lms_join() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare em text; inv record;
+begin
+  select lower(email) into em from auth.users where id = new.id;
+  for inv in select * from public.crm_lms_invites where email = em and used_at is null loop
+    insert into public.student_tenants (user_id, tenant_id) values (new.id, inv.tenant_id) on conflict do nothing;
+    update public.crm_lms_invites set used_at = now() where email = inv.email and tenant_id = inv.tenant_id;
+  end loop;
+  return null;
+exception when others then return null;   -- never block an Academy sign-up
+end $$;
+create trigger crm_lms_join after insert on public.profiles for each row execute function private.crm_lms_join();
+
+alter table public.crm_portal_access add column if not exists role_note text;
+alter table public.crm_portal_access add column if not exists access_until date;
+-- access with an end date stops on its own
+create or replace function private.portal_companies() returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select a.company_id from public.crm_portal_access a
+  join auth.users u on u.id = auth.uid() and lower(u.email) = lower(a.email) and u.email_confirmed_at is not null
+  join public.crm_companies c on c.id = a.company_id and not c.archived
+  where a.active and (a.access_until is null or a.access_until >= private.crm_today())
+$$;
+alter table public.crm_lms_invites add column if not exists access_until date;
+create table public.crm_lms_members (
+  company_id uuid not null references public.crm_companies (id) on delete cascade, email text not null, tenant_id uuid not null references public.tenants (id) on delete cascade,
+  access_until date, removed_at timestamptz, primary key (company_id, email)
+);
+alter table public.crm_lms_members enable row level security;
+create policy crm_lms_members_read on public.crm_lms_members for select to authenticated using ((select private.is_crm_staff()));
+grant select on public.crm_lms_members to authenticated;
+
+-- a partner opening the Workspace ends access whose period is over
+create or replace function public.crm_access_expire() returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int := 0; k int; r record;
+begin
+  if not private.is_crm_staff() then return 0; end if;
+  update public.crm_portal_access set active = false, removed_at = now(), removed_by = auth.uid() where active and access_until < private.crm_today();
+  get diagnostics k = row_count; n := n + k;
+  for r in select m.*, u.id uid from public.crm_lms_members m left join auth.users u on lower(u.email) = m.email where m.removed_at is null and m.access_until < private.crm_today() loop
+    delete from public.student_tenants where tenant_id = r.tenant_id and user_id = r.uid;
+    update public.crm_lms_members set removed_at = now() where company_id = r.company_id and email = r.email;
+    perform private.crm_post(r.company_id, null, 'Griffin Academy access ended: ' || r.email, 'The access period ended ' || to_char(r.access_until, 'Mon DD, YYYY') || '.');
+    n := n + 1;
+  end loop;
+  delete from public.crm_lms_invites where access_until < private.crm_today() and used_at is null;
+  return n;
+end $$;
+
+create or replace function public.portal_request_access(p_company uuid, p_kind text, p_person jsonb, p_role text default null, p_note text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare id uuid; fn text := btrim(p_person ->> 'first_name'); ln text := btrim(p_person ->> 'last_name'); p_email text := lower(btrim(p_person ->> 'email'));
+  p_name text := btrim(p_person ->> 'first_name') || ' ' || btrim(p_person ->> 'last_name');
+  af date := nullif(p_person ->> 'access_from', '')::date; au date := nullif(p_person ->> 'access_until', '')::date;
+begin
+  perform private.portal_check_any(p_company);
+  if p_kind not in ('lms_add','lms_remove','portal_add','portal_remove') then raise exception 'Choose what you are asking for.'; end if;
+  if nullif(fn, '') is null or nullif(ln, '') is null or nullif(p_email, '') is null then raise exception 'Enter the person''s first name, last name and email.'; end if;
+  if au is not null and au < private.crm_today() then raise exception 'The end of the access period is in the past.'; end if;
+  if coalesce(p_person::text, '') ~ '\d{9,}' and regexp_replace(coalesce(p_person ->> 'phone', ''), '\D', '', 'g') !~ '^1?\d{10}$' then raise exception 'Leave account and ID numbers out of the request.'; end if;
+  if p_kind = 'portal_add' and coalesce(p_role, '') not in ('full','reviewer') then raise exception 'Choose Reviewer or Approver.'; end if;
+  -- reviewers can ask for reviewers and learners, not approvers
+  if p_kind = 'portal_add' and p_role = 'full' and not private.portal_is_full(p_company) then raise exception 'Only an approver can ask for another approver.'; end if;
+  if coalesce(p_note, '') ~ '\d{9,}' then raise exception 'Leave account and ID numbers out of the note.'; end if;
+  if exists (select 1 from public.crm_access_requests where company_id = p_company and kind = p_kind and lower(person_email) = lower(btrim(p_email)) and status = 'Pending') then
+    raise exception 'That request is already waiting for Griffin Consulting.';
+  end if;
+  insert into public.crm_access_requests (company_id, kind, person_first, person_last, person_email, title, phone, access_from, access_until, role, note, requested_name, requested_email)
+  values (p_company, p_kind, fn, ln, p_email, left(nullif(btrim(p_person ->> 'title'), ''), 120), left(nullif(btrim(p_person ->> 'phone'), ''), 30), af, au,
+          case when p_kind = 'portal_add' then p_role end, nullif(btrim(p_note), ''), private.portal_name(), private.portal_email())
+  returning crm_access_requests.id into id;
+  perform private.crm_post(p_company, null, 'Access request: ' || case p_kind when 'lms_add' then 'Griffin Academy access for ' when 'lms_remove' then 'remove Griffin Academy access for '
+    when 'portal_add' then case p_role when 'full' then 'portal approver access for ' else 'portal reviewer access for ' end else 'remove portal access for ' end || btrim(p_name),
+    'Asked by ' || private.portal_name() || ' in the client portal. ' || btrim(p_email) || coalesce('. ' || nullif(btrim(p_note), ''), ''));
+  return jsonb_build_object('ok', true, 'id', id);
+end $$;
+
+create or replace function public.portal_access_requests(p_company uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.portal_check_any(p_company);
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'kind', r.kind, 'person_name', r.person_name, 'person_email', r.person_email, 'role', r.role, 'note', r.note,
+      'first_name', r.person_first, 'last_name', r.person_last, 'title', r.title, 'phone', r.phone, 'access_from', r.access_from, 'access_until', r.access_until,
+      'status', r.status, 'decision_note', r.decision_note, 'created_at', r.created_at, 'decided_at', r.decided_at, 'requested_name', r.requested_name) order by r.created_at desc), '[]')
+    from public.crm_access_requests r where r.company_id = p_company and (private.portal_is_full(p_company) or lower(r.requested_email) = private.portal_email()));
+end $$;
+
+-- send an email from the approving partner's Gmail when it is connected; never fail the approval over it
+create or replace function private.crm_try_email(p_company uuid, p_to text, p_subject text, p_body text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.crm_mailboxes where user_id = auth.uid()) then return false; end if;
+  insert into public.crm_outbox (company_id, to_email, subject, body) values (p_company, p_to, p_subject, p_body);
+  return true;
+exception when others then return false;
+end $$;
+
+create or replace function public.crm_access_request_decide(p_id uuid, p_approve boolean, p_note text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.crm_access_requests; c public.crm_companies; u uuid; t uuid; res text; sent boolean := false; slug text; k_id uuid;
+begin
+  if not private.is_crm_staff() then raise exception 'Partners only.'; end if;
+  select * into r from public.crm_access_requests where id = p_id for update;
+  if r.id is null then raise exception 'Request not found.'; end if;
+  if r.status <> 'Pending' then raise exception 'Already %.', lower(r.status); end if;
+  if not p_approve and nullif(btrim(p_note), '') is null then raise exception 'Say why, so the client knows.'; end if;
+  select * into c from public.crm_companies where id = r.company_id for update;
+  select id into u from auth.users where lower(email) = lower(r.person_email);
+  if p_approve and r.kind in ('portal_add','lms_add') then
+    -- keep the person in the CRM so every email reaches their timeline
+    select k.id into k_id from public.crm_contacts k where lower(coalesce(k.company_email, k.email, k.personal_email, '')) = lower(r.person_email) limit 1;
+    if k_id is null then
+      insert into public.crm_contacts (first_name, last_name, position, office_phone, company_email, source, status)
+      values (r.person_first, r.person_last, r.title, r.phone, lower(r.person_email), 'Past client', 'Customer') returning id into k_id;
+    end if;
+    insert into public.crm_affiliations (company_id, contact_id) select c.id, k_id
+     where not exists (select 1 from public.crm_affiliations where company_id = c.id and contact_id = k_id and ended_on is null);
+  end if;
+  if p_approve then
+    if r.kind = 'portal_add' then
+      insert into public.crm_portal_access (company_id, contact_id, email, role, active, access_until) values (c.id, k_id, lower(r.person_email), r.role, true, r.access_until)
+      on conflict do nothing;
+      update public.crm_portal_access set role = r.role, access_until = r.access_until, contact_id = coalesce(contact_id, k_id)
+       where company_id = c.id and lower(email) = lower(r.person_email) and active;
+      res := 'Portal access added as ' || case r.role when 'full' then 'an approver' else 'a reviewer' end || '.';
+      sent := private.crm_try_email(c.id, r.person_email, 'Your Griffin Consulting client portal access',
+        'Hello ' || r.person_name || E',\n\nYou now have ' || case r.role when 'full' then 'approver' else 'reviewer' end || ' access to the Griffin Consulting client portal for ' || c.name || E'.\n\n'
+        || case when u is null then E'First create your account with this email address (Create your account), confirm your email, then sign in:\n' else E'Sign in here:\n' end
+        || E'https://griffinconsult.solutions/portal/\n\nThe portal user guide is under Help.\n\nGriffin Consulting\n417-438-4173');
+    elsif r.kind = 'portal_remove' then
+      update public.crm_portal_access set active = false where company_id = c.id and lower(email) = lower(r.person_email);
+      res := 'Portal access removed.';
+    elsif r.kind = 'lms_add' then
+      t := c.tenant_id;
+      if t is null then
+        slug := left(regexp_replace(lower(c.name), '[^a-z0-9]+', '-', 'g'), 40) || '-' || substr(md5(c.id::text), 1, 5);
+        insert into public.tenants (name, slug) values (c.name, trim(both '-' from slug)) returning id into t;
+        update public.crm_companies set tenant_id = t where id = c.id;
+      end if;
+      if u is not null then
+        insert into public.student_tenants (user_id, tenant_id) values (u, t) on conflict do nothing;
+        insert into public.crm_lms_members (company_id, email, tenant_id, access_until) values (c.id, lower(r.person_email), t, r.access_until)
+        on conflict (company_id, email) do update set access_until = excluded.access_until, removed_at = null;
+        res := 'Added to ' || c.name || ' in Griffin Academy.';
+      else
+        insert into public.crm_lms_invites (email, tenant_id, company_id, request_id, access_until) values (lower(r.person_email), t, c.id, r.id, r.access_until)
+        on conflict (email, tenant_id) do update set used_at = null, request_id = excluded.request_id, access_until = excluded.access_until;
+        insert into public.crm_lms_members (company_id, email, tenant_id, access_until) values (c.id, lower(r.person_email), t, r.access_until)
+        on conflict (company_id, email) do update set access_until = excluded.access_until, removed_at = null;
+        res := 'Approved. They join ' || c.name || ' in Griffin Academy as soon as they create their account.';
+      end if;
+      sent := private.crm_try_email(c.id, r.person_email, 'Your Griffin Academy access',
+        'Hello ' || r.person_name || E',\n\nYou have been given access to ' || c.name || E'''s training in Griffin Academy.\n\n'
+        || case when u is null then E'Create your account with this email address, confirm your email, and your courses will be waiting:\n' else E'Sign in to see your courses:\n' end
+        || E'https://griffinconsult.solutions/academy/\n\nGriffin Consulting\n417-438-4173');
+    else -- lms_remove
+      if c.tenant_id is not null then
+        delete from public.student_tenants where tenant_id = c.tenant_id and user_id = u;
+        delete from public.crm_lms_invites where tenant_id = c.tenant_id and email = lower(r.person_email);
+        update public.crm_lms_members set removed_at = now() where company_id = c.id and email = lower(r.person_email);
+      end if;
+      res := 'Removed from ' || c.name || ' in Griffin Academy.';
+    end if;
+  end if;
+  update public.crm_access_requests set status = case when p_approve then 'Approved' else 'Declined' end, decided_by = auth.uid(), decided_at = now(),
+    decision_note = nullif(btrim(p_note), ''), result = res where id = p_id;
+  if r.requested_email is not null then
+    perform private.crm_try_email(c.id, r.requested_email, 'Your access request for ' || r.person_name || ': ' || case when p_approve then 'approved' else 'declined' end,
+      'Hello ' || coalesce(r.requested_name, '') || E',\n\nYour request for ' || r.person_name || ' (' || r.person_email || ') was '
+      || case when p_approve then 'approved. ' || coalesce(res, '') else 'declined.' end || coalesce(E'\n\n' || nullif(btrim(p_note), ''), '') || E'\n\nGriffin Consulting');
+  end if;
+  perform private.crm_post(c.id, null, 'Access request ' || case when p_approve then 'approved' else 'declined' end || ': ' || r.person_name, coalesce(res, '') || coalesce(' ' || nullif(btrim(p_note), ''), ''));
+  return jsonb_build_object('ok', true, 'result', res, 'emailed', sent);
+end $$;
+revoke execute on function public.portal_request_access(uuid, text, jsonb, text, text), public.portal_access_requests(uuid), public.crm_access_request_decide(uuid, boolean, text), public.crm_access_expire() from public, anon;
+grant execute on function public.portal_request_access(uuid, text, jsonb, text, text), public.portal_access_requests(uuid), public.crm_access_request_decide(uuid, boolean, text), public.crm_access_expire() to authenticated;
+revoke execute on function private.crm_try_email(uuid, text, text, text), private.crm_lms_join() from authenticated, public, anon;
+
 -- ================================================================ function access
 grant execute on all functions in schema private to authenticated;
 revoke execute on function private.crm_override(text, uuid, uuid, text, text), private.crm_contract_draft(uuid), private.crm_agreement_advance(uuid),
@@ -936,3 +1152,5 @@ grant execute on function public.crm_analyst_add(text, text), public.crm_analyst
 -- signing links work without an account
 revoke execute on function public.esign_load(uuid), public.esign_sign(uuid, text, text, boolean), public.esign_decline(uuid, text) from public;
 grant execute on function public.esign_load(uuid), public.esign_sign(uuid, text, text, boolean), public.esign_decline(uuid, text) to anon, authenticated;
+
+revoke execute on function private.crm_try_email(uuid, text, text, text), private.crm_lms_join() from authenticated, public, anon;
