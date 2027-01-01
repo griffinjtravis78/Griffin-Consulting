@@ -1,6 +1,6 @@
 // Engagements: checklist steps, tasks, template forms, gates, schedule (Gantt) and dashboards.
 // workspace.js passes in its helpers and state with initEngage(); everything here reads S through X.S.
-import { TEMPLATES, formHtml, readForm, calcHtml, filled, formSheet, keyOf, adoption } from './templates.js?v=2';
+import { TEMPLATES, formHtml, readForm, calcHtml, filled, formSheet, keyOf, adoption } from './templates.js?v=3';
 import { gantt, ganttKey, hbars, stack, lines, donut, rag, STATUS_COLOR } from './charts.js?v=1';
 import { COMM_TYPES, MATERIAL_TYPES, standardsChecks } from './starters.js?v=1';
 import { ITEM_KINDS, STEP_STATUSES, PRIORITIES, EFFORTS, PHASE_NAMES, metrics, burnup, stepLate, itemLate, stepEstimate } from './engage-core.js?v=2';
@@ -9,6 +9,9 @@ let X;
 export function initEngage(ctx) { X = ctx; }
 const ui = { tab: {}, filter: { phase: '', status: '', owner: '', priority: '' }, tasks: { kind: '', status: '' }, showTasks: false, dirty: false, editing: null };
 export const engageDirty = () => ui.dirty;
+const partner = () => X.me()?.role !== 'analyst';
+const formLabel = (c) => (TEMPLATES[c] ? `Form ${c}: ${TEMPLATES[c].title}` : c);
+const approvalBlock = (v) => `<div class="approval"><b>Approved</b><span>${X.esc(v.approved_by_name || '')}</span><span>${X.esc(v.gate || '')}, version ${v.version}</span><span>${X.esc(X.when(v.approved_at))}</span></div>`;
 
 // ---------------------------------------------------------------- data
 const S = () => X.S;
@@ -90,17 +93,20 @@ export function engagementsPage() {
 }
 
 // ---------------------------------------------------------------- engagement page
+const ANALYST_TABS = ['dash', 'check', 'tasks', 'forms'];
 const TABS = [['dash', 'Dashboard'], ['impl', 'Implementation'], ['eval', 'Evaluation'], ['check', 'Checklist'], ['gantt', 'Schedule'], ['tasks', 'Tasks'], ['forms', 'Forms'], ['hist', 'History']];
 export function engagementPage(id) {
   const e = eng(id); if (!e) return '<p class="empty">That engagement was not found.</p>';
   if (ui.editing !== id) { ui.editing = id; ui.dirty = false; }
-  const tab = ui.tab[id] || 'dash', p = S().proposals.find((x) => x.id === e.proposal_id);
+  const tab = partner() || ANALYST_TABS.includes(ui.tab[id]) ? ui.tab[id] || 'dash' : 'dash', p = S().proposals.find((x) => x.id === e.proposal_id);
+  const cos = (S().agreements || []).filter((a) => a.engagement_id === id);
   return `<div class="head"><div><p class="small mute"><a href="#engagements">Engagements</a></p><h1>${X.esc(e.number)}: ${X.esc(e.title)}</h1>
       <p class="mute"><a href="#company-${e.company_id}">${X.esc(X.coName(e.company_id))}</a>${p ? ` · proposal <a href="#proposal-${p.id}">${X.esc(p.number)}</a>` : ''} · started ${dd(e.start_date)}${e.baseline_at ? ` · plan baselined ${X.esc(X.when(e.baseline_at))}` : ' · plan not baselined yet (set at Gate 0)'}</p></div>
-    <span class="right row"><label>Status<select data-estatus="${id}">${X.options(['Active', 'On hold', 'Closed'], e.status)}</select></label><label>Lead<select data-elead="${id}">${staffOpts(e.lead)}</select></label>
-      <label>Hours approved<input type="number" min="0" step="0.5" data-ebudget="${id}" value="${e.budget_hours}" style="width:110px"></label></span></div>
+    ${partner() ? `<span class="right row"><label>Status<select data-estatus="${id}">${X.options(['Active', 'On hold', 'Closed'], e.status)}</select></label><label>Lead<select data-elead="${id}">${staffOpts(e.lead)}</select></label>
+      <label>Hours approved<input type="number" min="0" step="0.5" data-ebudget="${id}" value="${e.budget_hours}" style="width:110px"></label></span>` : `<span class="right small mute">${X.esc(e.status)} · lead ${X.esc(X.staffName(e.lead))}</span>`}</div>
+    ${partner() ? `<p class="small row" style="gap:8px;margin:-4px 0 10px">Contract and change orders: ${cos.map((a) => `<a href="#agreement-${a.id}">${X.esc(a.number)}</a> <span class="pill${a.status === 'Signed' ? ' ok' : a.status === 'Declined' ? ' bad' : ''}">${X.esc(a.status)}</span>`).join(' ') || '<span class="mute">none yet</span>'} <button class="btn sm" data-conew="${id}">New change order</button></p>` : ''}
     <div class="steps">${PHASE_NAMES.map((n, i) => `<span class="${i < e.phase || e.status === 'Closed' ? 'done' : i === e.phase ? 'now' : ''}">${i}. ${n}</span>`).join('')}</div>
-    <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button data-etab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
+    <div class="tabs" role="tablist">${TABS.filter(([k]) => partner() || ANALYST_TABS.includes(k)).map(([k, l]) => `<button data-etab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
     ${{ dash: dashTab, impl: implTab, eval: evalTab, check: checkTab, gantt: ganttTab, tasks: tasksTab, forms: formsTab, hist: histTab }[tab](e)}`;
 }
 
@@ -120,7 +126,8 @@ function dashTab(e) {
   const next = st.filter((s) => s.kind !== 'ongoing' && !['Done', 'Not applicable'].includes(s.status) && s.plan_end && s.plan_end <= addDays(today(), 14)).map((s) => ({ ...s, t: 'Step' }))
     .concat(its.filter((i) => !i.done && i.plan_end && i.plan_end <= addDays(today(), 14)).map((i) => ({ ...i, t: ITEM_KINDS[i.kind].label }))).sort((a, b2) => (a.plan_end < b2.plan_end ? -1 : 1));
   const proj = b.actual.length ? [[b.actual.at(-1)[0], b.actual.at(-1)[1]], [x.forecast, x.projected]] : [];
-  return `${tiles(e, x)}
+  const over = partner() && x.budget > 0 && x.projected > x.budget * 1.05;
+  return `${over ? `<p class="demo">The plan's estimates add up to ${Math.round(x.projected)} h, more than the ${Math.round(x.budget)} h approved. <button class="btn sm gold" data-esize="${e.id}">Size the plan to the approved hours</button></p>` : ''}${tiles(e, x)}
     <div class="row small" style="margin:-6px 0 14px;gap:16px"><span>Schedule ${rag(x.health.schedule)}</span><span>Budget ${rag(x.health.budget)}</span><span>Client turnaround ${rag(x.health.client)}</span>
       ${x.nextGate ? `<span>Next gate: <b>${X.esc(x.nextGate.title.split(':')[0])}</b> planned ${dd(x.nextGate.plan_end)}${x.nextGate.gate_state ? ` ${pill(x.nextGate.gate_state)}` : ''}</span>` : ''}</div>
     <div class="home">
@@ -205,21 +212,22 @@ function checkTab(e) {
     && (!f.owner || s.owner === f.owner) && (!f.priority || s.priority === f.priority));
   const row = (s) => {
     const late = stepLate(s, today()), mine = its.filter((i) => i.step_id === s.id), est = stepEstimate(s, its);
-    const gate = s.kind === 'gate' ? `<div class="row" style="gap:6px;margin-top:4px">${s.gate_state ? pill(s.gate_state) : ''}${s.gate_state === 'Approved' ? `<span class="small mute">by ${X.esc(s.gate_by_name)}, ${X.esc(X.when(s.gate_at))}</span>`
-      : `${s.gate_state === 'Submitted' ? '' : `<button class="btn sm gold" data-gsubmit="${s.id}"${s.phase > e.phase ? ' disabled title="Finish the earlier gate first"' : ''}>Send for approval</button>`}${s.gate_state === 'Submitted' ? `<button class="btn sm" data-grecord="${s.id}">Record client decision</button><span class="small mute">sent ${X.esc(X.when(s.gate_submitted_at))}</span>` : ''}`}</div>${s.gate_note && s.gate_state === 'Changes requested' ? `<p class="small late">${X.esc(s.gate_note)}</p>` : ''}` : '';
+    const appr = s.kind === 'gate' && s.client_visible ? `<p class="small" style="margin-top:4px">${s.approver_email ? `Client approver: ${X.esc(s.approver_email)}${s.backup_email ? `, backup ${X.esc(s.backup_email)}` : ''}` : '<span class="late">No client approver named yet</span>'}${partner() && s.gate_state !== 'Approved' ? ` <button class="btn sm" data-gappr="${s.id}">Gate approvers</button>` : ''}</p>` : '';
+    const gate = s.kind !== 'gate' ? '' : !partner() ? `<div class="row" style="gap:6px;margin-top:4px">${s.gate_state ? pill(s.gate_state) : ''}</div>` : `<div class="row" style="gap:6px;margin-top:4px">${s.gate_state ? pill(s.gate_state) : ''}${s.gate_state === 'Approved' ? `<span class="small mute">by ${X.esc(s.gate_by_name)}, ${X.esc(X.when(s.gate_at))}</span>`
+      : `${s.gate_state === 'Submitted' ? '' : `<button class="btn sm gold" data-gsubmit="${s.id}"${s.phase > e.phase ? ' disabled title="Finish the earlier gate first"' : ''}>Send for approval</button>`}${s.gate_state === 'Submitted' ? `<button class="btn sm" data-grecord="${s.id}">Record client decision</button><span class="small mute">sent ${X.esc(X.when(s.gate_submitted_at))}</span>` : ''}`}</div>${s.gate_note && s.gate_state === 'Changes requested' ? `<p class="small late">${X.esc(s.gate_note)}</p>` : ''}`;
     return `<tr class="${s.kind === 'gate' ? 'gate' : ''}"><td class="small mute">${X.esc(s.code)}</td>
-      <td><button class="link" data-sedit="${s.id}" style="text-align:left">${X.esc(s.title)}</button>${s.template ? `<br><span class="small">${s.template.split(',').map((c) => TEMPLATES[c] ? `<a href="#eform-${e.id}.${c}">${c}</a>` : c).join(', ')}</span>` : ''}${s.frameworks ? ` <span class="small mute">${X.esc(s.frameworks)}</span>` : ''}${s.client_visible ? '' : ' <span class="pill">Internal</span>'}${gate}</td>
-      <td>${s.kind === 'gate' ? pill(s.status, late) : `<select data-sstat="${s.id}" aria-label="Status">${X.options(STEP_STATUSES, s.status)}</select>${late ? '<span class="small late">Late</span>' : ''}`}${s.status_note && s.kind !== 'gate' ? `<br><span class="small mute">${X.esc(s.status_note)}</span>` : ''}</td>
+      <td>${partner() ? `<button class="link" data-sedit="${s.id}" style="text-align:left">${X.esc(s.title)}</button>` : `<b>${X.esc(s.title)}</b>`}${s.template ? `<br><span class="small">${s.template.split(',').map((c) => TEMPLATES[c] ? `<a href="#eform-${e.id}.${c}">${X.esc(formLabel(c))}</a>` : c).join('; ')}</span>` : ''}${s.frameworks ? ` <span class="small mute">${X.esc(s.frameworks)}</span>` : ''}${s.client_visible ? '' : ' <span class="pill">Internal</span>'}${gate}${appr}</td>
+      <td>${s.kind === 'gate' || !partner() ? pill(s.status, late) : `<select data-sstat="${s.id}" aria-label="Status">${X.options(STEP_STATUSES, s.status)}</select>${late ? '<span class="small late">Late</span>' : ''}`}${s.status_note && s.kind !== 'gate' ? `<br><span class="small mute">${X.esc(s.status_note)}</span>` : ''}</td>
       <td class="small">${s.owner ? X.esc(X.staffName(s.owner)) : '<span class="mute">Nobody</span>'}${s.client_owner ? `<br><span class="mute">Client: ${X.esc(s.client_owner)}</span>` : ''}</td>
       <td><span class="pill${s.priority === 'Critical' ? ' bad' : ''}">${X.esc(s.priority)}</span>${s.priority !== s.priority_default ? '<br><span class="small mute">changed</span>' : ''}</td><td class="small">${X.esc(s.effort)}</td>
       <td class="small${late ? ' late' : ''}">${dd(s.plan_start)} to ${dd(s.plan_end)}${s.base_end && s.base_end !== s.plan_end ? `<br><span class="mute">was ${dd(s.base_end)}${s.slips ? `, moved ${s.slips}x` : ''}</span>` : ''}</td>
       <td class="small">${s.started_on ? dd(s.started_on) : '–'}<br>${s.ended_on ? dd(s.ended_on) : ''}</td>
-      <td class="num small">${hrs(s.actual_hours)} / ${hrs(est)}</td><td class="small">${mine.length ? `${mine.filter((i) => i.done).length}/${mine.length}` : ''}<button class="btn sm" data-inew="${s.id}" aria-label="Add a task to ${X.esc(s.title)}">+ Task</button></td></tr>`;
+      <td class="num small">${hrs(s.actual_hours)} / ${hrs(est)}</td><td class="small">${mine.length ? `${mine.filter((i) => i.done).length}/${mine.length}` : ''}${partner() ? `<button class="btn sm" data-inew="${s.id}" aria-label="Add a task to ${X.esc(s.title)}">+ Task</button>` : ''}</td></tr>`;
   };
   const groups = [...PHASE_NAMES.map((n, i) => [String(i), `${i}. ${n}`, show.filter((s) => s.phase === i && s.kind !== 'ongoing')]), ['o', 'Every phase (weekly controls)', show.filter((s) => s.kind === 'ongoing')]].filter((g) => g[2].length);
   return `<div class="filters" data-cfilter><select name="phase" aria-label="Phase">${X.options([...PHASE_NAMES.map((n, i) => [String(i), `${i}. ${n}`]), ['o', 'Every phase']], f.phase, 'All phases')}</select>
       <select name="status" aria-label="Status">${X.options([...STEP_STATUSES, 'Late'], f.status, 'Any status')}</select><select name="owner" aria-label="Owner">${staffOpts(f.owner, 'Anyone')}</select>
-      <select name="priority" aria-label="Priority">${X.options(PRIORITIES, f.priority, 'Any priority')}</select><button class="btn sm" data-snew="${e.id}">Add a step</button><button class="btn sm" data-tlog="${e.id}">Log time</button></div>
+      <select name="priority" aria-label="Priority">${X.options(PRIORITIES, f.priority, 'Any priority')}</select>${partner() ? `<button class="btn sm" data-snew="${e.id}">Add a step</button><button class="btn sm" data-tlog="${e.id}">Log time</button>` : ''}</div>
     ${groups.map(([k, label, list]) => { const p = x.byPhase[Number(k)]; return `<section class="card table" style="margin-bottom:14px"><div class="row" style="padding:12px 14px"><h2>${X.esc(label)}</h2>${p ? `<span class="small mute">${dd(p.start)} to ${dd(p.end)} · ${p.pct}% complete${p.late ? ` · <span class="late">${p.late} late</span>` : ''}</span>` : ''}</div>
       <div class="lines"><table style="min-width:1180px"><thead><tr><th>Code</th><th>Step</th><th>Status</th><th>Owner</th><th>Priority</th><th>Effort</th><th>Planned</th><th>Started / ended</th><th class="num">Hours used / est.</th><th>Tasks</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div></section>`; }).join('') || '<p class="empty">Nothing matches.</p>'}`;
 }
@@ -275,12 +283,12 @@ export function formPage(id) {
   const [eid, code] = id.split('.'), e = eng(eid), T = TEMPLATES[code];
   if (!e || !T) return '<p class="empty">That form was not found.</p>';
   if (ui.editing !== id) { ui.editing = id; ui.dirty = false; }
-  const f = formsOf(eid)[code], locked = !!f?.locked;
+  const f = formsOf(eid)[code], locked = !!f?.locked || !partner();
   const steps = stepsOf(eid).filter((s) => (s.template || '').split(',').includes(code));
-  return `<div class="head"><div><p class="small mute"><a href="#engagement-${eid}">${X.esc(e.number)}</a> · ${PHASE_NAMES[T.phase]}</p><h1>${code}. ${X.esc(T.title)}</h1>
+  return `<div class="head"><div><p class="small mute"><a href="#engagement-${eid}">${X.esc(e.number)}</a> · ${PHASE_NAMES[T.phase]}</p><h1>${X.esc(formLabel(code))}</h1>
       <p class="mute">${f ? `Version ${f.version}${locked ? ', approved at a gate and locked' : ''}. Last saved ${X.esc(X.when(f.updated_at))} by ${X.esc(X.staffName(f.updated_by))}.` : 'Not started.'}${T.internal ? ' Internal: not shown in the client portal.' : ' Shown to the client in the portal.'}</p>
       ${steps.length ? `<p class="small">Checklist: ${steps.map((s) => `${X.esc(s.code)} ${pill(s.status, stepLate(s, today()))}`).join(' ')}</p>` : ''}</div>
-    <span class="right row">${locked ? `<button class="btn" data-fversion="${f.id}">Open a new version</button>` : '<button class="btn gold" data-fsave>Save</button>'}<button class="btn" data-fprint>Print</button>${f ? `<button class="btn" data-fhist="${f.id}">Approved versions</button>` : ''}</span></div>
+    <span class="right row">${!partner() ? '<span class="pill">Read only</span>' : locked ? `<button class="btn" data-fversion="${f.id}">Open a new version</button>` : '<button class="btn gold" data-fsave>Save</button>'}<button class="btn" data-fprint>Print</button>${f ? `<button class="btn" data-fhist="${f.id}">Approved versions</button>` : ''}</span></div>
     <form class="card stack" data-eform="${id}" novalidate>${formHtml(code, f?.data, { locked, forms: formData(eid) })}</form>`;
 }
 
@@ -289,11 +297,12 @@ export function itemPage(id) {
   const i = item(id); if (!i) return '<p class="empty">That task was not found.</p>';
   if (ui.editing !== id) { ui.editing = id; ui.dirty = false; }
   const K = ITEM_KINDS[i.kind], e = eng(i.engagement_id), s = step(i.step_id), d = i.details || {}, fields = K.fields.map(parseF);
-  const entries = S().time.filter((t) => t.item_id === id);
+  const entries = S().time.filter((t) => t.item_id === id), mine = partner() || i.owner === X.me().user_id;
+  const revs = (S().reviews || []).filter((r) => r.item_id === id).sort((a, b) => a.seq - b.seq), canReview = mine && ['material', 'communication'].includes(i.kind);
   const rate = i.kind === 'survey' && N(d.invited) ? `${Math.round((N(d.responses) || 0) / N(d.invited) * 100)}% response rate` : i.kind === 'session' && N(d.registered) ? `${Math.round((N(d.attended) || 0) / N(d.registered) * 100)}% attendance` : '';
   return `<div class="head"><div><p class="small mute"><a href="#engagement-${e.id}">${X.esc(e.number)}</a> · ${s ? `${X.esc(s.code)} ${X.esc(s.title)}` : ''}</p><h1>${X.esc(i.title)}</h1>
       <p class="mute">${K.label} ${pill(i.status, itemLate(i, today()))}${rate ? ` · ${rate}` : ''}${i.done && i.ended_on ? ` · ${K.ended.toLowerCase()} ${dd(i.ended_on)}` : ''}</p></div>
-    <span class="right row"><button class="btn gold" data-isave>Save</button><button class="btn" data-tlog="${e.id}" data-item="${id}">Log time</button><button class="btn" data-audit>Change history</button>${i.actual_hours > 0 ? '' : '<button class="btn bad" data-idel>Delete</button>'}</span></div>
+    <span class="right row">${mine ? `<button class="btn gold" data-isave>Save</button><button class="btn" data-tlog="${e.id}" data-item="${id}">Log time</button>${canReview ? '<button class="btn" data-isend>Send for client review</button>' : ''}` : '<span class="pill">Read only: assigned to ' + X.esc(X.staffName(i.owner)) + '</span>'}${partner() ? `<button class="btn" data-audit>Change history</button>${i.actual_hours > 0 ? '' : '<button class="btn bad" data-idel>Delete</button>'}` : ''}</span></div>
     <form class="rec" data-eitem="${id}" novalidate>
       <div class="stack">
         <section class="card stack"><h2>Tracking</h2>
@@ -306,6 +315,8 @@ export function itemPage(id) {
           <label>Checklist step<select name="step_id">${X.options(stepsOf(e.id).filter((x) => x.kind !== 'gate').map((x) => [x.id, `${x.code} ${x.title}`]), i.step_id)}</select></label>
           <label class="check"><input type="checkbox" name="client_visible"${i.client_visible ? ' checked' : ''}>Show in the client portal (title, status, date and key details; never drafts or the review log)</label></section>
         ${fields.length ? `<section class="card stack"><h2>${K.label} details</h2><div class="two">${fields.map((f) => `<label${f.type === 'long' ? ' class="wide"' : ''}>${X.esc(f.label)}${fieldInput(f, d[f.key])}</label>`).join('')}</div></section>` : ''}
+        ${revs.length ? `<section class="card stack"><h2>Client review</h2>${revs.map((r) => `<div class="item" style="align-items:flex-start"><div><b>${X.esc(r.name || r.email)}</b> <span class="pill${r.status === 'Approved' ? ' ok' : r.status === 'Changes requested' ? ' bad' : ''}">${X.esc(r.status === 'Ready' ? 'Waiting for them' : r.status)}</span>
+          <p class="small mute">Sent ${X.esc(X.when(r.created_at))}${r.decided_at ? `, decided ${X.esc(X.when(r.decided_at))}` : ''}${r.notified_at ? '' : r.status === 'Ready' ? ', email waiting to send' : ''}</p>${r.sent_note ? `<p class="small">${X.esc(r.sent_note)}</p>` : ''}${r.note ? `<p style="white-space:pre-wrap">${X.esc(r.note)}</p>` : ''}</div></div>`).join('')}</section>` : ''}
         <section class="card stack"><h2>Time logged</h2>${entries.map((t) => `<div class="item"><div><b>${hrs(t.hours)}</b> <span class="small mute">${dd(t.worked_on)}, ${X.esc(X.staffName(t.user_id))}</span>${t.note ? `<p class="small">${X.esc(t.note)}</p>` : ''}</div>${t.user_id === X.me().user_id ? `<button type="button" class="btn sm" data-tdel="${t.id}">Remove</button>` : ''}</div>`).join('') || '<p class="mute">None yet.</p>'}</section>
       </div>
       <div class="stack">
@@ -336,6 +347,15 @@ export function afterRender() {
       if (add) { const tpl = ef.querySelector(`template[data-blank="${add.dataset.addrow}"]`); ef.querySelector(`[data-table="${add.dataset.addrow}"] tbody`).append(tpl.content.cloneNode(true)); ui.dirty = true; }
       if (rm) { rm.closest('tr').remove(); ui.dirty = true; const c = ef.querySelector('[data-calc]'); if (c) c.innerHTML = calcHtml(code, readForm(code, ef)); }
     });
+    ef.addEventListener('change', (ev) => {   // a name that matches one of the client's contacts fills in their email and phone
+      const t = ev.target; if (!['name', 'stakeholder'].includes(t.name)) return;
+      const tr = t.closest('tr'), e = eng(ef.dataset.eform.split('.')[0]), who = t.value.trim().toLowerCase(); if (!tr || !e || !who) return;
+      const ids = new Set(S().links.filter((l) => l.company_id === e.company_id && !l.ended_on).map((l) => l.contact_id));
+      const c = S().contacts.find((k) => ids.has(k.id) && [k.first_name, k.last_name].filter(Boolean).join(' ').toLowerCase() === who); if (!c) return;
+      const em = tr.querySelector('[name=email]'), ph = tr.querySelector('[name=phone]');
+      if (em && !em.value) em.value = c.company_email || c.email || c.personal_email || '';
+      if (ph && !ph.value) ph.value = c.office_phone || c.company_mobile || c.personal_mobile || '';
+    });
   }
   const it = document.querySelector('[data-eitem]');
   if (it) it.addEventListener('input', () => { ui.dirty = true; });
@@ -358,7 +378,9 @@ function stepDialog(s) {
     <fieldset class="phases"><legend>Must finish first (predecessors)</legend><div class="checks" style="max-height:180px;overflow:auto;width:100%">${others.map((o) => `<label class="check"><input type="checkbox" name="pred" value="${o.id}"${s.predecessors.includes(o.id) ? ' checked' : ''}>${X.esc(o.code)} ${X.esc(o.title.slice(0, 60))}</label>`).join('')}</div></fieldset>
     <label class="check"><input type="checkbox" name="client_visible"${s.client_visible ? ' checked' : ''}>Show in the client portal</label>
     <label class="check"><input type="checkbox" name="cascade" checked>If dates move, move later steps to follow their predecessors</label>
+    <div class="row"><button type="button" class="btn sm" data-steplog>Log time on this step</button><span class="small mute">Hours logged adds up the time entries; it can't be typed over.</span></div>
     ${entries.length ? `<h3>Time logged</h3>${entries.map((t) => `<p class="small">${hrs(t.hours)}, ${dd(t.worked_on)}, ${X.esc(X.staffName(t.user_id))}${t.note ? `: ${X.esc(t.note)}` : ''}</p>`).join('')}` : ''}`,
+  after(f, close) { f.querySelector('[data-steplog]').onclick = () => { close(); timeDialog(e, null, s.id); }; },
   async onSave(f) {
     const v = (n) => X.tidy(f.elements[n]?.value);
     const row = { title: v('title'), status_note: v('status_note'), owner: v('owner'), client_owner: v('client_owner'), priority: v('priority'), effort: v('effort'), est_hours: Number(f.elements.est_hours.value || 0),
@@ -397,13 +419,56 @@ function newItemDialog(e, stepId) {
   } });
 }
 
-function timeDialog(e, itemId) {
+function timeDialog(e, itemId, stepId) {
   const st = stepsOf(e.id).filter((x) => x.kind !== 'gate'), i = itemId && item(itemId);
-  X.dialog({ title: 'Log time', action: 'Log time', body: `<label>Checklist step<select name="step_id"${i ? ' disabled' : ''}>${X.options(st.map((x) => [x.id, `${x.code} ${x.title}`]), i?.step_id || st.find((x) => x.status === 'In progress')?.id || '')}</select></label>
+  X.dialog({ title: 'Log time', action: 'Log time', body: `<label>Checklist step<select name="step_id"${i ? ' disabled' : ''}>${X.options(st.map((x) => [x.id, `${x.code} ${x.title}`]), i?.step_id || stepId || st.find((x) => x.status === 'In progress')?.id || '')}</select></label>
     ${i ? `<p class="small mute">For the task: ${X.esc(i.title)}</p>` : ''}<div class="two"><label>Date<input name="worked_on" type="date" required value="${today()}" max="${today()}"></label><label>Hours<input name="hours" type="number" min="0.25" max="24" step="0.25" required></label></div>
     <label>Note<input name="note" maxlength="300"></label>`,
   async onSave(f) { await X.api.insert('crm_eng_time', { step_id: i ? i.step_id : f.elements.step_id.value, item_id: i ? i.id : null, worked_on: f.elements.worked_on.value, hours: Number(f.elements.hours.value), note: X.tidy(f.elements.note.value) }); await X.reload(); X.toast('Time logged.'); } });
 }
+
+function printForm(eid, code, data, v) {
+  X.printSheet(`<div class="sheet"><div class="lh"><div><b>Griffin Consulting</b><span>${X.esc(formLabel(code))}</span></div><div class="r"><span>${X.esc(eng(eid).number)}, ${X.esc(X.coName(eng(eid).company_id))}</span><span>${v ? `Approved version ${v.version}` : 'Working copy, not approved'}</span></div></div>${formSheet(code, data)}${v ? approvalBlock(v) : ''}</div>`);
+}
+
+function sizeDialog(e) {
+  const x = m(e), open = stepsOf(e.id).filter((s) => s.kind === 'step' && !['Done', 'Not applicable'].includes(s.status));
+  const lines = S().plines.filter((l) => l.proposal_id === e.proposal_id).map((l) => l.code || '');
+  const has = (re) => lines.some((c) => re.test(c));
+  const suggest = (s) => (!has(/^EL/) && /eLearning|SCORM/i.test(s.title)) || (!has(/^OCM|^STK/) && /ADKAR|change impact|saturation|resistance|sponsor coach/i.test(s.title)) || (!has(/^LMS|^CNV/) && /LMS/i.test(s.title)) || (!has(/^ILT|^FAC/) && /facilitator|train-the-trainer|classroom/i.test(s.title));
+  X.dialog({ title: 'Size the plan to the approved hours', wide: true, action: 'Apply', body: `<p>Approved: <b>${Math.round(x.budget)} h</b>. The plan now projects <b>${Math.round(x.projected)} h</b>, using full-size estimates.</p>
+    <p class="small mute">1. Tick the steps this client did not buy; they are marked Not applicable with your reason. Ticked ahead of time: steps that look outside the services on the proposal (${X.esc(lines.filter(Boolean).join(', ') || 'no lines')}). 2. The remaining estimates are scaled so the plan adds up to the approved hours. Finished steps count the hours actually logged. You can still change any estimate afterward.</p>
+    <fieldset class="phases"><legend>Steps that do not apply</legend><div class="checks" style="max-height:260px;overflow:auto;width:100%">${open.map((s) => `<label class="check"><input type="checkbox" name="na" value="${s.id}"${suggest(s) ? ' checked' : ''}>${X.esc(s.code)} ${X.esc(s.title.slice(0, 80))} <span class="small mute">${hrs(s.est_hours)}</span></label>`).join('')}</div></fieldset>
+    <label>Why they do not apply<input name="why" value="Not in the signed proposal's scope"></label>
+    <label class="check"><input type="checkbox" name="scale" checked>Scale the remaining estimates to fit ${Math.round(x.budget)} h</label>`,
+  async onSave(f) { const na = [...f.querySelectorAll('[name=na]:checked')].map((c) => c.value);
+    const r = await X.api.rpc('crm_eng_size_plan', { p_engagement: e.id, p_na: na, p_reason: X.tidy(f.elements.why.value), p_scale: f.elements.scale.checked });
+    await X.reload(); X.toast(`${r.not_applicable} step(s) marked Not applicable${f.elements.scale.checked ? `; estimates scaled by ${r.factor}` : ''}.`); } });
+}
+function approverDialog(s) {
+  const e = eng(s.engagement_id), people = S().access.filter((a) => a.company_id === e.company_id && a.active && a.role !== 'reviewer');
+  const k1 = (formsOf(e.id).K1?.data?.t?.roles || []).filter((r) => r.email).map((r) => `${r.name || ''} (${r.role || 'role'}): ${r.email}`);
+  X.dialog({ title: `Gate approvers: ${s.title.split(':')[0]}`, action: 'Save', body: `<p class="small mute">Only the approver, or the backup, can approve or return this gate in the portal. Both need Approver-level portal access. ${k1.length ? 'From the governance charter (K1): ' + X.esc(k1.join('; ')) : 'Tip: list approvers and their emails in the K1 Roles table.'}</p>
+    <label>Approver<select name="email" required>${X.options(people.map((a) => a.email), s.approver_email || '', 'Choose…')}</select></label>
+    <label>Backup (optional)<select name="backup">${X.options(people.map((a) => a.email), s.backup_email || '', 'None')}</select></label>
+    ${people.length ? '' : '<p class="late small">Give the client\'s approver portal access first (company page, Client portal).</p>'}`,
+  async onSave(f) { await X.api.rpc('crm_gate_approvers', { p_step: s.id, p_email: f.elements.email.value, p_backup: X.tidy(f.elements.backup.value) }); await X.reload(); X.toast('Gate approvers saved.'); } });
+}
+
+// the analyst's home: their open work across engagements
+export function analystHome() {
+  const me = X.me().user_id, its = S().items.filter((i) => i.owner === me && !i.done).sort((a, b) => ((a.plan_end || '9') < (b.plan_end || '9') ? -1 : 1));
+  const sts = S().steps.filter((s) => s.owner === me && !['Done', 'Not applicable'].includes(s.status) && s.kind !== 'ongoing');
+  const waiting = (S().reviews || []).filter((r) => r.status === 'Ready' && its.some((i) => i.id === r.item_id));
+  return `<div class="head"><h1>Welcome, ${X.esc(X.me().name.split(' ')[0])}</h1></div>
+    <p class="mute" style="margin-bottom:14px">You see the tasks assigned to you and the engagements they belong to. Open a task to work on it, attach files, log your time, and send it for client review.</p>
+    <div class="home"><div class="stack"><section class="card"><h2>My tasks</h2>${its.map((i) => `<div class="item"><div><a href="#item-${i.id}"><b>${X.esc(i.title)}</b></a> <span class="small mute">${X.esc(eng(i.engagement_id)?.number || '')}, ${ITEM_KINDS[i.kind].label.toLowerCase()}</span></div>${pill(i.status, itemLate(i, today()))}<span class="small${i.plan_end && i.plan_end < today() ? ' late' : ''}">${dd(i.plan_end)}</span></div>`).join('') || '<p class="empty">Nothing assigned to you right now.</p>'}</section>
+      ${sts.length ? `<section class="card"><h2>Steps I own</h2>${sts.map((s) => `<div class="item"><div><a href="#engagement-${s.engagement_id}">${X.esc(s.code)} ${X.esc(s.title)}</a></div>${pill(s.status, stepLate(s, today()))}</div>`).join('')}</section>` : ''}</div>
+      <section class="card"><h2>With client reviewers</h2>${waiting.map((r) => `<div class="item"><div><a href="#item-${r.item_id}">${X.esc(item(r.item_id)?.title || '')}</a> <span class="small mute">${X.esc(r.name || r.email)}</span></div></div>`).join('') || '<p class="empty">Nothing out for review.</p>'}</section></div>`;
+}
+
+export const formTitle = (c) => TEMPLATES[c]?.title || c;
+export function printFormById(id) { const [eid, code] = id.split('.'); const f = formsOf(eid)[code]; printForm(eid, code, f?.data || {}); }
 
 // ---------------------------------------------------------------- saving
 async function saveForm() {
@@ -460,10 +525,23 @@ export function onClick(b, d, page, id) {
       async onSave(f) { await X.api.rpc('crm_gate_record', { p_step: s.id, p_decision: f.elements.decision.value, p_name: f.elements.name.value, p_note: f.elements.note.value }); await X.reload(); X.toast('Decision recorded.'); } });
     return true;
   }
+  if (d.esize) { sizeDialog(eng(d.esize)); return true; }
+  if (d.gappr) { approverDialog(step(d.gappr)); return true; }
+  if (d.conew) { X.newChange(d.conew); return true; }
+  if ('isend' in d) {
+    if (ui.dirty) { X.toast('Save your changes first.', true); return true; }
+    const i = item(id), e = eng(i.engagement_id), people = S().access.filter((a) => a.company_id === e.company_id && a.active);
+    X.dialog({ title: 'Send for client review', action: 'Send', body: `<p class="small mute">The reviewer sees this ${i.kind === 'material' ? 'training material' : 'communication'} and its latest file in the client portal. They can approve it, ask for changes, or send it to the next reviewer. When they approve, it comes back to you to finalize.</p>
+      <label>Reviewer<select name="email" required>${X.options(people.map((a) => [a.email, `${a.email}${a.role === 'reviewer' ? ' (reviewer)' : ' (approver)'}`]), '', 'Choose…')}</select></label>
+      ${people.length ? '' : '<p class="late small">Nobody at this client has portal access yet. Add them on the company page first.</p>'}<label>Note to the reviewer (optional)<textarea name="note" rows="3"></textarea></label>`,
+    async onSave(f) { await X.api.rpc('crm_item_send_review', { p_item: i.id, p_email: f.elements.email.value, p_note: X.tidy(f.elements.note.value) }); await X.reload(); X.toast('Sent for review. The email goes out from a partner\'s Gmail.'); } });
+    return true;
+  }
   if ('fsave' in d) { X.attempt(saveForm, b); return true; }
   if (d.fversion) { X.confirmBox('Open a new version', 'The approved version stays on record. Edits go into a new version, which is approved at the next gate review.', 'Open new version', async () => { await X.api.rpc('crm_form_new_version', { p_form: d.fversion }); await X.reload(); }); return true; }
-  if (d.fhist) { X.attempt(async () => { const list = await X.api.formVersions(d.fhist); const [, code] = id.split('.'); X.dialog({ title: 'Approved versions', wide: true, body: list.map((v) => `<details class="card"><summary>Version ${v.version}, ${X.esc(v.gate || '')}, approved ${X.esc(X.when(v.approved_at))} by ${X.esc(v.approved_by_name || '')}</summary><div class="paper"><div class="sheet">${formSheet(code, v.data)}</div></div></details>`).join('') || '<p class="mute">No approved versions yet. A version is kept each time the form\'s gate is approved.</p>' }); }, b); return true; }
-  if ('fprint' in d) { const [eid, code] = id.split('.'), ef = document.querySelector('[data-eform]'), data = ef ? readForm(code, ef) : formsOf(eid)[code]?.data; X.printSheet(`<div class="sheet"><div class="lh"><div><b>Griffin Consulting</b></div><div class="r"><span>${X.esc(eng(eid).number)}, ${X.esc(X.coName(eng(eid).company_id))}</span></div></div>${formSheet(code, data || {})}</div>`); return true; }
+  if (d.fhist) { X.attempt(async () => { const list = await X.api.formVersions(d.fhist); const [, code] = id.split('.'); const [eid2] = id.split('.'); X.dialog({ title: 'Approved versions', wide: true, body: list.map((v) => `<details class="card"><summary>Version ${v.version}, ${X.esc(v.gate || '')}, approved ${X.esc(X.when(v.approved_at))} by ${X.esc(v.approved_by_name || '')}</summary><p style="margin:8px 0"><button type="button" class="btn sm" data-vprint="${v.version}">Print or save PDF</button></p><div class="paper"><div class="sheet">${formSheet(code, v.data)}</div></div></details>`).join('') || '<p class="mute">No approved versions yet. A version is kept each time the form\'s gate is approved.</p>',
+      after(f) { f.querySelectorAll('[data-vprint]').forEach((x) => { x.onclick = () => { const v = list.find((y) => String(y.version) === x.dataset.vprint); printForm(eid2, code, v.data, v); }; }); } }); }, b); return true; }
+  if ('fprint' in d) { const [eid, code] = id.split('.'), ef = document.querySelector('[data-eform]'), data = ef ? readForm(code, ef) : formsOf(eid)[code]?.data; printForm(eid, code, data || {}); return true; }
   if ('isave' in d) { X.attempt(saveItem, b); return true; }
   if ('istarter' in d) { const i = item(id), dd2 = i.details || {}, type = dd2.communication_type || dd2.material_type, lib = i.kind === 'communication' ? COMM_TYPES : MATERIAL_TYPES; const ta = document.querySelector('[data-eitem] [name=draft]'); if (ta && lib[type]) { ta.value = lib[type].draft; ui.dirty = true; b.remove(); X.toast('Template added. Save to keep it.'); } return true; }
   if ('idel' in d) { X.confirmBox('Delete task', 'Delete this task and its files list? Tasks with logged time are kept.', 'Delete', async () => { const e = item(id).engagement_id; await X.api.remove('crm_eng_items', 'id', id); ui.dirty = false; await X.reload(); X.go(`engagement-${e}`); }); return true; }

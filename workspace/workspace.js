@@ -1,7 +1,9 @@
 // Griffin Consulting Workspace
-import { api } from './api.js?v=4';
+import { api } from './api.js?v=5';
 import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet } from './print.js?v=4';
-import * as eg from './engage.js?v=2';
+import * as eg from './engage.js?v=3';
+import * as ag from './agreements.js?v=1';
+import * as rp from './reports.js?v=1';
 
 // ---------------------------------------------------------------- lists used across the app
 const STATUSES = ['New', 'Attempted', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiating', 'Customer', 'Nurture', 'Lost', 'Past Customer'];
@@ -11,7 +13,7 @@ const COMPANY_FIELDS = [['name', 'Company name', 'required'], ['street', 'Street
   ['phone', 'Company phone', 'tel'], ['fax', 'Fax', 'tel'], ['website', 'Website'], ['email', 'Email', 'email']];
 const CONTACT_FIELDS = [['first_name', 'First name', 'required'], ['last_name', 'Last name'], ['position', 'Position'], ['office_phone', 'Office number', 'tel'],
   ['company_mobile', 'Company mobile', 'tel'], ['personal_mobile', 'Personal mobile', 'tel'], ['company_fax', 'Company fax', 'tel'],
-  ['company_email', 'Company email', 'email'], ['personal_email', 'Personal email', 'email']];
+  ['company_email', 'Company email', 'email'], ['personal_email', 'Personal email', 'email'], ['teams', 'Microsoft Teams'], ['webex', 'Webex'], ['zoom', 'Zoom']];
 const PHONES = ['phone', 'fax', 'office_phone', 'company_mobile', 'personal_mobile', 'company_fax'];
 const EMAILS = ['email', 'company_email', 'personal_email'];
 
@@ -43,7 +45,7 @@ const attempt = async (fn, btn) => {
 };
 
 // ---------------------------------------------------------------- state
-const EMPTY = () => ({ engagements: [], steps: [], forms: [], items: [], time: [], snapshots: [], events: [], access: [], staff: [], companies: [], contacts: [], links: [], outbox: [], leads: [], mailboxes: [], recent: [], rates: [], proposals: [], plines: [], deliverables: [], invoices: [], ilines: [], payments: [] });
+const EMPTY = () => ({ agreements: [], signers: [], overrides: [], reviews: [], requests: [], engagements: [], steps: [], forms: [], items: [], time: [], snapshots: [], events: [], access: [], staff: [], companies: [], contacts: [], links: [], outbox: [], leads: [], mailboxes: [], recent: [], rates: [], proposals: [], plines: [], deliverables: [], invoices: [], ilines: [], payments: [] });
 let S = EMPTY();
 let me = null;                 // my crm_staff row
 const filt = { company: {}, contact: {}, pipe: 'company' };
@@ -208,14 +210,20 @@ const nav = () => {
   const inbox = S.leads.length + S.outbox.length;
   const review = S.proposals.filter((p) => p.status === 'In review').length, late = S.invoices.filter(overdue).length;
   const waiting = S.deliverables.filter((d) => d.status === 'Submitted' && d.review_due < dayKey()).length;
-  return [['home', 'Home', due], ['companies', 'Companies'], ['contacts', 'Contacts'], ['pipeline', 'Pipeline'], ['proposals', 'Proposals', review], ['deliverables', 'Deliverables', waiting],
-    ['invoices', 'Invoices', late], ['engagements', 'Engagements', eg.navCount()], ['inbox', 'Leads and outbox', inbox], ['settings', 'Settings']];
+  if (isAnalyst()) return [['home', 'My work'], ['engagements', 'Engagements'], ['settings', 'Settings']];
+  const agw = S.agreements.filter((a) => a.status === 'In review' && (staffCount() < 2 || (a.updated_by || a.created_by) !== me.user_id)).length;
+  return [['home', 'Home', due + S.requests.filter((r) => r.status === 'Pending').length], ['companies', 'Companies'], ['contacts', 'Contacts'], ['pipeline', 'Pipeline'], ['proposals', 'Proposals', review],
+    ['agreements', 'Contracts', agw], ['deliverables', 'Deliverables', waiting], ['invoices', 'Invoices', late], ['engagements', 'Engagements', eg.navCount()], ['documents', 'Documents'], ['reports', 'Reports'],
+    ['inbox', 'Leads and outbox', inbox], ['settings', 'Settings']];
 };
 const go = (h) => { if (location.hash === '#' + h) render(); else location.hash = h; };
-const route = () => { const h = location.hash.slice(1) || 'home'; const m = /^(company|contact|proposal|invoice|deliverable|engagement|eform|item)-(.+)$/.exec(h); return m ? { page: m[1], id: m[2] } : { page: h }; };
+const isAnalyst = () => me?.role === 'analyst';
+const ANALYST_PAGES = ['home', 'engagements', 'engagement', 'eform', 'item', 'settings'];
+const route = () => { const h = location.hash.slice(1) || 'home'; const m = /^(company|contact|proposal|invoice|deliverable|engagement|eform|item|agreement)-(.+)$/.exec(h); return m ? { page: m[1], id: m[2] } : { page: h }; };
 
 const PAGES = {
   home() {
+    if (isAnalyst()) return eg.analystHome();
     const recs = allRecords(), today = dayKey();
     const due = recs.filter((x) => x.r.follow_up && x.r.follow_up <= today).sort((a, b) => (a.r.follow_up < b.r.follow_up ? -1 : 1));
     const soon = recs.filter((x) => x.r.follow_up > today).sort((a, b) => (a.r.follow_up < b.r.follow_up ? -1 : 1)).slice(0, 6);
@@ -229,7 +237,7 @@ const PAGES = {
       return rv.length || od.length || out ? `<p class="demo">${rv.length ? `${rv.length} ${rv.length === 1 ? 'proposal needs' : 'proposals need'} your approval. <a href="#proposals">Review</a>. ` : ''}${out ? `Outstanding invoices: ${money(out)}${od.length ? `, ${od.length} overdue` : ''}. <a href="#invoices">Invoices</a>` : ''}</p>` : ''; })()}
     ${(() => { const ev = S.events.filter((e) => e.side === 'client' && Date.now() - new Date(e.at) < 14 * 864e5).slice(-6).reverse();
       return ev.length ? `<section class="card" style="margin-bottom:16px"><h2>From the client portal</h2>${ev.map((e) => { const href = `#${e.kind}-${e.doc_id}`; return `<div class="item"><div><a href="${href}"><b>${esc(e.event)}</b></a> <span class="small mute">${esc(e.by_name || '')}, ${esc(coName(e.company_id))}, ${esc(when(e.at))}</span>${e.note ? `<p class="small">${esc(e.note)}</p>` : ''}</div></div>`; }).join('')}</section>` : ''; })()}
-    ${eg.homeCard()}
+    ${partnerCards()}${eg.homeCard()}
     ${S.leads.length ? `<p class="demo">${S.leads.length} new website ${S.leads.length === 1 ? 'lead' : 'leads'} waiting. <a href="#inbox">Review</a></p>` : ''}
     <div class="home"><div class="stack"><section class="card"><h2>Follow-ups due</h2>${due.map((x) => line(x, `<span class="${x.r.follow_up < today ? 'late' : ''}">${day(x.r.follow_up)}</span> ${esc(x.r.follow_up_note)}`)).join('') || '<p class="empty">Nothing due today.</p>'}</section>
       ${soon.length ? `<section class="card"><h2>Coming up</h2>${soon.map((x) => line(x, `${day(x.r.follow_up)} ${esc(x.r.follow_up_note)}`)).join('')}</section>` : ''}
@@ -261,12 +269,18 @@ const PAGES = {
 
   settings() {
     const box = S.mailboxes.find((m) => m.user_id === me.user_id);
+    if (isAnalyst()) return `<div class="head"><h1>Settings</h1></div><section class="card stack"><h2>Your account</h2><p>${esc(me.name)}, ${esc(me.email)}. Role: <b>Analyst</b>.</p>
+      <p class="mute">You see the engagements where a task is assigned to you. Ask a partner if you need access to more.</p></section>`;
+    const analysts = S.staff.filter((x) => x.role === 'analyst');
     return `<div class="head"><h1>Settings</h1></div><div class="stack">
       <section class="card stack"><h2>Your Gmail</h2><p>${box ? (box.last_sync ? `Connected. Last checked ${when(box.last_sync)}.` : 'Key created. Waiting for the first check from your Gmail.') : 'Not connected.'}</p>
         <p class="mute">Once connected, emails to and from anyone in the CRM appear on their timeline for all staff. Everything else in your mailbox is ignored.</p>
         <div class="row"><button class="btn gold" data-connect>${box ? 'Reconnect' : 'Connect my Gmail'}</button>${box ? '<button class="btn bad" data-disconnect>Disconnect</button>' : ''}</div></section>
       <section class="card stack"><h2>Staff</h2><div>${S.staff.filter((s) => s.active).map((s) => { const m = S.mailboxes.find((x) => x.user_id === s.user_id); return `<div class="item"><div><b>${esc(s.name)}</b><p class="small mute">${esc(s.email)}</p></div><span class="pill">${m?.last_sync ? 'Gmail connected' : 'Gmail not connected'}</span></div>`; }).join('')}</div>
-        <p class="mute">A super admin manages access in the <a href="../academy/console.html">Griffin Academy Console</a>, under Workspace access.</p></section>
+        <p class="mute">Partners are managed by a super admin in the <a href="../academy/console.html">Griffin Academy Console</a>, under Workspace access.</p></section>
+      <section class="card stack"><h2>Analysts</h2><p class="mute">Developers and communications staff. They see only the engagements where a task or step is assigned to them, work their own tasks, log time, read the engagement's forms and send their materials for client review. They never see pricing, proposals, contracts, invoices or other clients.</p>
+        ${analysts.map((x) => `<div class="item"><div><b>${esc(x.name)}</b><p class="small mute">${esc(x.email)}${x.active ? '' : ', removed'}</p></div>${x.active ? `<button class="btn sm" data-anrm="${x.user_id}">Remove</button>` : `<button class="btn sm" data-anadd2="${esc(x.email)}" data-name="${esc(x.name)}">Restore</button>`}</div>`).join('') || '<p class="mute">None yet.</p>'}
+        <div class="row"><button class="btn sm" data-anadd>Add an analyst</button></div></section>
       <section class="card stack"><h2>Rate card</h2><p class="mute">From the Griffin Consulting pricing guide. Every proposal and invoice line is hours times an hourly rate; a rate outside the range needs a written reason.</p>
         <div class="table" style="border:1px solid var(--line);border-radius:8px"><table><thead><tr><th>Service</th><th>Phase</th><th class="num">Standard rate</th><th class="hide-s">Range</th><th class="hide-s">Typical hours</th></tr></thead><tbody>${S.rates.map((r) => `<tr><td>${esc(r.service)}</td><td>${esc(r.phase)}</td><td class="num">${money(r.default_rate)}/hr</td><td class="hide-s">${money(r.min_rate)} to ${money(r.max_rate)}</td><td class="hide-s small">${esc(r.typical_hours)}</td></tr>`).join('')}</tbody></table></div></section>
       <section class="card stack"><h2>Import and export</h2><p class="mute">Import a CSV file from Excel or Google Sheets. Save a full backup regularly: the free plan does not keep downloadable backups for you.</p>
@@ -282,6 +296,10 @@ const PAGES = {
   invoice: (id) => invoicePage(id),
   deliverable: (id) => deliverablePage(id),
   engagements: () => eg.engagementsPage(),
+  agreements: () => ag.listPage(),
+  agreement: (id) => ag.agreementPage(id),
+  reports: () => rp.reportsPage(),
+  documents: () => rp.documentsPage(),
   engagement: (id) => eg.engagementPage(id),
   eform: (id) => eg.formPage(id),
   item: (id) => eg.itemPage(id),
@@ -514,7 +532,7 @@ const invoice = (id) => S.invoices.find((p) => p.id === id);
 const deliverable = (id) => S.deliverables.find((p) => p.id === id);
 const overdue = (i) => ['Issued', 'Partially paid'].includes(i.status) && i.due_date && i.due_date < dayKey() && i.balance > 0;
 const invStatus = (i) => (overdue(i) ? 'Overdue' : i.status);
-const docPill = (s) => `<span class="pill${['Declined', 'Void', 'Overdue', 'Revise and resubmit', 'Expired', 'Withdrawn'].includes(s) ? ' bad' : ['Accepted', 'Paid', 'Accepted with minor changes'].includes(s) ? ' ok' : ''}">${esc(s)}</span>`;
+const docPill = (s) => `<span class="pill${['Declined', 'Void', 'Overdue', 'Revise and resubmit', 'Expired', 'Withdrawn', 'Written off'].includes(s) ? ' bad' : ['Accepted', 'Paid', 'Accepted with minor changes'].includes(s) ? ' ok' : ''}">${esc(s)}</span>`;
 const coName = (id) => company(id)?.name || 'Unknown company';
 const rate = (code) => S.rates.find((r) => r.code === code);
 let docDirty = false;
@@ -656,7 +674,7 @@ async function act(kind, id, action, note = null, extra = {}) {
   await api.rpc('crm_doc_action', { p_kind: kind, p_id: id, p_action: action, p_note: note, p_extra: extra });
   docDirty = false; await reload();
 }
-const staffCount = () => S.staff.filter((s) => s.active).length;
+const staffCount = () => S.staff.filter((s) => s.active && s.role !== 'analyst').length;
 
 // ---- list pages
 function docList(kind) {
@@ -665,9 +683,9 @@ function docList(kind) {
     proposals: { title: 'Proposals', list: S.proposals, statuses: ['Draft', 'In review', 'Approved', 'Sent', 'Accepted', 'Declined', 'Expired', 'Withdrawn'], newLabel: 'New proposal', status: (p) => p.status,
       head: '<th>Number</th><th>Client</th><th class="hide-s">Title</th><th class="num">Total</th><th>Status</th><th class="hide-s">Updated</th>',
       row: (p) => `<td><a href="#proposal-${p.id}"><b>${esc(pver(p))}</b></a></td><td>${esc(coName(p.company_id))}</td><td class="hide-s">${esc(p.title)}</td><td class="num">${money(p.total)}</td><td>${docPill(p.status)}</td><td class="hide-s small mute">${when(p.updated_at)}</td>` },
-    invoices: { title: 'Invoices', list: S.invoices, statuses: ['Draft', 'Issued', 'Overdue', 'Partially paid', 'Paid', 'Void'], newLabel: 'New invoice', status: invStatus,
+    invoices: { title: 'Invoices', list: S.invoices, statuses: ['Draft', 'Issued', 'Overdue', 'Partially paid', 'Paid', 'Written off', 'Void'], newLabel: 'New invoice', status: invStatus,
       head: '<th>Number</th><th>Client</th><th class="hide-s">Project</th><th class="hide-s">Due</th><th class="num">Total</th><th class="num">Balance</th><th>Status</th>',
-      row: (i) => `<td><a href="#invoice-${i.id}"><b>${esc(i.number || 'Draft')}</b></a></td><td>${esc(coName(i.company_id))}</td><td class="hide-s">${esc(i.project || '')}</td><td class="hide-s small">${i.due_date ? esc(day(i.due_date)) : '–'}</td><td class="num">${money(i.total)}</td><td class="num">${money(i.balance)}</td><td>${docPill(invStatus(i))}</td>` },
+      row: (i) => `<td><a href="#invoice-${i.id}"><b>${esc(i.number || 'Draft')}</b></a></td><td>${esc(coName(i.company_id))}</td><td class="hide-s">${esc(i.project || '')}</td><td class="hide-s small">${i.due_date ? esc(day(i.due_date)) : '–'}</td><td class="num">${money(i.total)}</td><td class="num">${money(i.balance)}</td><td>${docPill(invStatus(i))}${i.disputed ? ' <span class="pill bad">Disputed</span>' : ''}${i.viewed_at ? ' <span class="small mute">viewed</span>' : ''}</td>` },
     deliverables: { title: 'Deliverables', list: S.deliverables, statuses: ['Draft', 'Submitted', 'Accepted', 'Accepted with minor changes', 'Revise and resubmit'], newLabel: 'New deliverable', status: (d) => d.status,
       head: '<th>Number</th><th>Client</th><th>Title</th><th class="hide-s">Proposal</th><th class="hide-s">Due</th><th>Status</th>',
       row: (d) => `<td><a href="#deliverable-${d.id}"><b>${esc(d.number)} v${esc(d.version)}</b></a></td><td>${esc(coName(d.company_id))}</td><td>${esc(d.title)}</td><td class="hide-s small">${d.proposal_id && proposal(d.proposal_id) ? esc(proposal(d.proposal_id).number) : '–'}</td><td class="hide-s small">${d.status === 'Submitted' ? `Review by ${esc(day(d.review_due))}` : d.due_date ? esc(day(d.due_date)) : '–'}</td><td>${docPill(d.status)}</td>` },
@@ -675,9 +693,9 @@ function docList(kind) {
   const list = cfg.list.filter((r) => !f || cfg.status(r) === f).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   let extra = '';
   if (kind === 'invoices') {
-    const open = S.invoices.filter((i) => ['Issued', 'Partially paid'].includes(i.status));
+    const open = S.invoices.filter((i) => ['Issued', 'Partially paid'].includes(i.status) && !company(i.company_id)?.is_test);
     extra = `<div class="stages"><span class="stat"><b>${money(open.reduce((a, i) => a + Number(i.balance), 0))}</b><span>Outstanding</span></span><span class="stat"><b>${money(open.filter(overdue).reduce((a, i) => a + Number(i.balance), 0))}</b><span>Overdue</span></span>
-      <span class="stat"><b>${money(S.payments.filter((p) => !p.reversed_at && p.received_on >= `${new Date().getFullYear()}-01-01`).reduce((a, p) => a + Number(p.amount), 0))}</b><span>Collected this year</span></span></div>`;
+      <span class="stat"><b>${money(S.payments.filter((p) => !p.reversed_at && p.received_on >= `${new Date().getFullYear()}-01-01` && !company(invoice(p.invoice_id)?.company_id)?.is_test).reduce((a, p) => a + Number(p.amount), 0))}</b><span>Collected this year</span></span></div>`;
   }
   if (kind === 'proposals') {
     const open = S.proposals.filter((p) => p.status === 'Sent');
@@ -700,7 +718,7 @@ function proposalPage(id) {
   if (!isNew) {
     const two = staffCount() > 1, mine = (p.updated_by || p.created_by) === me.user_id;
     if (p.status === 'Draft') buttons.push(two ? ['submit', 'Submit for approval', 'gold'] : ['send', 'Mark as sent to client', 'gold']);
-    if (p.status === 'In review') { if (!two || !mine) buttons.push(['approve', 'Approve', 'gold']); buttons.push(['return', 'Return to draft']); }
+    if (p.status === 'In review') { if (!two || !mine) buttons.push(['approve', 'Approve', 'gold']); else buttons.push(['override', 'Emergency override', 'bad']); buttons.push(['return', 'Return to draft']); }
     if (p.status === 'Approved') buttons.push(['send', 'Mark as sent to client', 'gold'], ['return', 'Return to draft']);
     if (p.status === 'Sent') buttons.push(['accept', 'Client accepted', 'gold'], ['decline', 'Client declined'], ['expire', 'Expired'], ['revise', 'Revise']);
     if (['Declined', 'Expired'].includes(p.status)) buttons.push(['revise', 'Revise']);
@@ -741,6 +759,7 @@ function proposalPage(id) {
       <label class="wide" data-why ${Number(p.discount_pct) ? '' : 'hidden'}>Reason for the discount<input name="discount_reason" value="${esc(p.discount_reason || '')}" placeholder="Nonprofit rate, multi-course commitment…" ${dis}></label></div></section>
     ${locked ? '' : `<div class="row"><button class="btn gold">${isNew ? 'Create proposal' : 'Save changes'}</button><span class="small mute">Saved drafts get the next number automatically.</span></div>`}</form>
     ${buttons.length ? `<section class="card stack"><h2>Next step</h2><div class="row">${buttons.map(([a, l, c]) => `<button class="btn ${c || ''}" data-pact="${a}">${l}</button>`).join('')}</div></section>` : ''}
+    ${p.status === 'Accepted' ? (() => { const k = S.agreements.find((a) => a.kind === 'contract' && a.proposal_id === p.id && a.status !== 'Withdrawn'); return `<section class="card stack"><h2>Contract</h2><p>${k ? `Services agreement <a href="#agreement-${k.id}"><b>${esc(k.number)}</b></a> ${docPill(k.status)}. ${k.status === 'Signed' ? 'The engagement is open.' : 'The engagement opens once everyone signs it.'}` : 'No services agreement yet.'}</p></section>`; })() : ''}
     ${p.status === 'Accepted' ? `<section class="card stack"><h2>Billing and delivery</h2><div class="row"><button class="btn gold" data-invfrom="${p.id}">Create invoice from this proposal</button><button class="btn" data-newdoc="deliverables" data-from="${p.id}">Add a deliverable</button></div>
       ${invs.length ? `<p class="small">Invoiced so far: ${money(invs.filter((i) => !['Draft', 'Void'].includes(i.status)).reduce((a, i) => a + Number(i.total), 0))} of ${money(p.total)}</p>` : ''}</section>` : ''}
     ${invs.length || dels.length ? `<section class="card"><h2>Linked records</h2>${invs.map((i) => `<div class="item"><div><a href="#invoice-${i.id}"><b>${esc(i.number || 'Draft invoice')}</b></a> <span class="small mute">${esc(i.project || '')}</span></div>${money(i.total)} ${docPill(invStatus(i))}</div>`).join('')}
@@ -758,6 +777,7 @@ function invoicePage(id) {
   const money0 = (n, l, v) => `<label>${l}<input type="number" name="${n}" min="0" step="0.01" value="${esc(v)}" ${dis}></label>`;
   return `<div class="head"><div><p class="small mute"><a href="#invoices">Invoices</a></p><h1>${isNew ? 'New invoice' : esc(i.number || 'Draft invoice')}</h1></div>${isNew ? '' : docPill(invStatus(i))}
     <span class="right row">${isNew ? '' : `<button class="btn" data-print="invoice">Print or save PDF</button><button class="btn" data-audit>Change history</button>`}</span></div>
+    ${i.disputed ? `<p class="err">Disputed / on hold: ${esc(i.dispute_note || '')}</p>` : ''}${i.status === 'Written off' ? `<p class="err">Written off ${money(i.written_off)} on ${esc(when(i.written_off_at))}: ${esc(i.written_off_reason || '')}</p>` : ''}
     ${i.status === 'Void' ? `<p class="err">Void: ${esc(i.void_reason)}</p>` : locked ? `<p class="demo">Issued ${esc(day(i.invoice_date))}, due ${esc(day(i.due_date))}. Issued invoices are locked; void and reissue to correct one.</p>` : '<p class="small mute">The invoice number is assigned when it is issued, so numbers never skip.</p>'}
     <form class="stack" data-docform="invoice" data-id="${esc(isNew ? '' : id)}" novalidate>
     <section class="card stack"><h2>Bill to</h2>${clientFields(i, locked)}
@@ -775,7 +795,9 @@ function invoicePage(id) {
     ${locked ? '' : `<div class="row"><button class="btn gold">${isNew ? 'Create draft' : 'Save draft'}</button>${isNew ? '' : '<button type="button" class="btn gold" data-iact="issue">Issue invoice</button><button type="button" class="btn bad" data-iact="void">Delete draft</button>'}</div>`}</form>
     ${!isNew && locked ? `<section class="card stack"><h2>Payments</h2>${pays.map((x) => `<div class="item"><div><b>${money(x.amount)}</b> ${esc(x.method)} ${esc(x.reference || '')} <span class="small mute">${esc(day(x.received_on))}, recorded by ${esc(staffName(x.created_by))}</span>
         ${x.reversed_at ? `<p class="small late">Reversed: ${esc(x.reverse_reason)}</p>` : ''}</div>${x.reversed_at ? '' : `<button class="btn sm" data-reverse="${x.id}">Reverse</button>`}</div>`).join('') || '<p class="mute">No payments yet.</p>'}
-      <div class="row">${['Issued', 'Partially paid'].includes(i.status) ? '<button class="btn gold" data-iact="pay">Record a payment</button>' : ''}${i.status !== 'Void' ? '<button class="btn bad" data-iact="void">Void invoice</button>' : ''}</div></section>` : ''}
+      <div class="row">${['Issued', 'Partially paid'].includes(i.status) ? `<button class="btn gold" data-iact="paidfull">Mark paid in full</button><button class="btn" data-iact="pay">Record a payment</button><button class="btn" data-iact="${i.disputed ? 'resolve' : 'dispute'}">${i.disputed ? 'Resolve dispute' : 'Mark disputed / on hold'}</button><button class="btn" data-iact="writeoff">Write off</button>` : ''}
+        ${i.status === 'Written off' ? '<button class="btn" data-iact="reinstate">Reinstate</button>' : ''}${i.sent_at ? '' : '<button class="btn" data-iact="sent">Mark sent</button>'}${i.status !== 'Void' && i.status !== 'Written off' ? '<button class="btn bad" data-iact="void">Void invoice</button>' : ''}</div>
+      <p class="small mute">${i.sent_at ? `Sent ${esc(when(i.sent_at))}.` : 'Not marked sent yet.'} ${i.viewed_at ? `Opened by the client in the portal ${esc(when(i.viewed_at))}.` : 'Not opened in the portal yet.'}</p></section>` : ''}
     ${isNew ? '' : historyCard(id)}`;
 }
 
@@ -908,12 +930,39 @@ function historyCard(id) {
   return `<section class="card"><h2>Review history</h2><p class="small mute">The client sees this same history in the portal.</p><div class="hist">${ev.map((e) => `<div class="ev by-${e.side}"><div><span class="evside">${e.side === 'client' ? 'Client' : 'Griffin Consulting'}</span><br><span class="small mute">${esc(when(e.at))}</span></div>
     <div><b>${esc(e.event)}</b>${e.version ? ` <span class="pill">${esc(e.version)}</span>` : ''} <span class="small mute">by ${esc(e.by_name || '')}</span>${e.note ? `<p style="white-space:pre-wrap">${esc(e.note)}</p>` : ''}</div></div>`).join('')}</div></section>`;
 }
+// ---- partner home: overrides to review and access requests
+function requestRow(r) {
+  const what = { lms_add: 'Griffin Academy access', lms_remove: 'Remove Griffin Academy access', portal_add: r.role === 'full' ? 'Portal access: approver' : 'Portal access: reviewer', portal_remove: 'Remove portal access' }[r.kind];
+  return `<div class="item" style="align-items:flex-start"><div><b>${esc(what)}</b> for ${esc(r.person_name)} <span class="small mute">${esc(r.person_email)}${r.title ? `, ${esc(r.title)}` : ''}${r.phone ? `, ${esc(r.phone)}` : ''}</span>
+    <p class="small mute">${esc(coName(r.company_id))}. Asked by ${esc(r.requested_name || 'the client')}, ${esc(when(r.created_at))}${r.access_until ? `. Until ${esc(day(r.access_until))}` : ''}</p>${r.note ? `<p class="small">${esc(r.note)}</p>` : ''}
+    ${r.status !== 'Pending' ? `<p class="small">${docPill(r.status === 'Approved' ? 'Accepted' : 'Declined').replace('Accepted', 'Approved')} ${esc(r.result || r.decision_note || '')}</p>` : ''}</div>
+    ${r.status === 'Pending' ? `<span class="row"><button class="btn gold sm" data-rqok="${r.id}">Approve</button><button class="btn sm" data-rqno="${r.id}">Decline</button></span>` : ''}</div>`;
+}
+function partnerCards() {
+  const ov = S.overrides.filter((o) => !o.reviewed_at && (o.by_user !== me.user_id || staffCount() < 2)), rq = S.requests.filter((r) => r.status === 'Pending');
+  return `${ov.length ? `<section class="card" style="margin-bottom:16px"><h2>Emergency overrides to review</h2>${ov.map((o) => `<div class="item"><div><b>${esc(o.what)}</b> <span class="small mute">${esc(o.by_name || '')}, ${esc(when(o.at))}</span><p class="small">${esc(o.reason)}</p></div><button class="btn sm" data-ovok="${o.id}">Mark reviewed</button></div>`).join('')}</section>` : ''}
+    ${rq.length ? `<section class="card" style="margin-bottom:16px"><h2>Access requests from clients</h2><p class="small mute">Approving does the work: adds or removes portal or Griffin Academy access, records the person in Contacts, and emails them and the person who asked (from your Gmail, when connected).</p>${rq.map(requestRow).join('')}</section>` : ''}`;
+}
+function teamClick(b, d) {
+  if (d.ovok) { dialog({ title: 'Review the override', action: 'Mark reviewed', body: '<label>Note (optional)<input name="note"></label>', async onSave(f) { await api.rpc('crm_override_review', { p_id: d.ovok, p_note: tidy(f.elements.note.value) }); await reload(); toast('Reviewed.'); } }); return true; }
+  if (d.rqok) { attempt(async () => { const r = await api.rpc('crm_access_request_decide', { p_id: d.rqok, p_approve: true, p_note: null }); await reload(); toast(`${r.result || 'Approved.'}${r.emailed ? ' Emails queued.' : ' Connect your Gmail to email them automatically.'}`); }, b); return true; }
+  if (d.rqno) { dialog({ title: 'Decline request', action: 'Decline', body: '<label>Reason the client will see<textarea name="note" rows="3" required></textarea></label>', async onSave(f) { await api.rpc('crm_access_request_decide', { p_id: d.rqno, p_approve: false, p_note: f.elements.note.value.trim() }); await reload(); toast('Declined.'); } }); return true; }
+  if ('anadd' in d || d.anadd2) { dialog({ title: 'Add an analyst', action: 'Add', body: `<p class="small mute">They need a Griffin Academy account with this email first (Academy, Create your account). Then assign them tasks on an engagement.</p><label>Name<input name="name" required value="${esc(d.name || '')}"></label><label>Email<input name="email" type="email" required value="${esc(d.anadd2 || '')}"></label>`,
+    async onSave(f) { await api.rpc('crm_analyst_add', { p_email: f.elements.email.value.trim(), p_name: f.elements.name.value.trim() }); await reload(); toast('Analyst added.'); } }); return true; }
+  if (d.anrm) { const x = S.staff.find((y) => y.user_id === d.anrm); confirmBox('Remove analyst', `Remove ${x.name}'s Workspace access? Their tasks and time stay on record.`, 'Remove', async () => { await api.rpc('crm_analyst_remove', { p_user: x.user_id }); await reload(); }); return true; }
+  return false;
+}
+
 // ---- client portal access on a company page
 function portalCard(companyId) {
   const list = S.access.filter((a) => a.company_id === companyId && a.active);
   return `<details class="card" open data-keep="portal"><summary>Client portal access</summary>
     <p class="small mute">People listed here can sign in at griffinconsult.solutions/portal with a Griffin Academy account that uses this email. They see this organization's sent proposals, submitted deliverables and issued invoices.</p>
-    ${list.map((a) => `<div class="item"><div><b>${esc(a.email)}</b>${a.contact_id && contact(a.contact_id) ? ` <span class="small mute">${esc(fullName(contact(a.contact_id)))}</span>` : ''}<p class="small mute">${a.last_seen ? `Last visit ${esc(when(a.last_seen))}` : 'Has not signed in yet'}</p></div><button class="btn sm" data-portaloff="${a.id}">Remove</button></div>`).join('') || '<p class="mute">Nobody yet.</p>'}
+    <p class="small mute"><b>Approver</b>: everything in the portal, including signing and gate approvals when named. <b>Reviewer</b> (leads and SMEs): only the materials and communications sent to them for review.</p>
+    ${list.map((a) => `<div class="item"><div><b>${esc(a.email)}</b>${a.contact_id && contact(a.contact_id) ? ` <span class="small mute">${esc(fullName(contact(a.contact_id)))}</span>` : ''}<p class="small mute">${a.last_seen ? `Last visit ${esc(when(a.last_seen))}` : 'Has not signed in yet'}${a.access_until ? `. Access ends ${esc(day(a.access_until))}` : ''}</p></div>
+      <select data-prole="${a.id}" aria-label="Portal role for ${esc(a.email)}" style="width:auto">${options([['full', 'Approver'], ['reviewer', 'Reviewer']], a.role || 'full')}</select><button class="btn sm" data-portaloff="${a.id}">Remove</button></div>`).join('') || '<p class="mute">Nobody yet.</p>'}
+    ${(() => { const rq = S.requests.filter((r) => r.company_id === companyId).slice(0, 8); return rq.length ? `<h3 style="margin-top:12px">Access requests</h3>${rq.map(requestRow).join('')}` : ''; })()}
+    <label class="check" style="margin-top:10px"><input type="checkbox" data-testco="${companyId}"${company(companyId)?.is_test ? ' checked' : ''}>Test company: keep its records as examples, leave them out of financial reports, allow $0 invoices</label>
     <div class="row" style="margin-top:12px"><button class="btn sm" data-portalon="${companyId}">Give portal access</button><a class="btn sm" href="../portal/index.html" target="_blank" rel="noopener">Open the portal</a></div></details>`;
 }
 
@@ -1014,6 +1063,8 @@ document.addEventListener('click', (e) => {
       const c = company(p.company_id), miss = ['street', 'city', 'state', 'zip'].filter((f) => !c?.[f]);
       return confirmBox('Mark as sent', `${miss.length ? `The CRM record has no ${miss.join(', ')}. ` : ''}This locks ${p.number}, saves the client's details as they are now, starts the ${p.valid_days}-day validity period and posts it to ${c?.name}'s timeline. Print or save the PDF and send it from your email.`, 'Mark as sent', () => act('proposal', id, 'send'));
     }
+    if (d.pact === 'override') return dialog({ title: 'Emergency override', danger: true, action: 'Approve with override', body: '<p>You are approving your own proposal without the other partner. It is logged in the history and the other partner reviews it when they are back.</p><label>Reason<textarea name="why" rows="3" required></textarea></label>',
+      async onSave(f) { await act('proposal', id, 'approve', f.elements.why.value.trim(), { override: true }); toast('Approved with emergency override.'); } });
     if (['submit', 'approve'].includes(d.pact)) return attempt(async () => { await act('proposal', id, d.pact); toast(d.pact === 'submit' ? 'Sent for approval.' : 'Approved.'); }, b);
     const needNote = ['decline', 'revise', 'return', 'withdraw'].includes(d.pact) || (d.pact === 'accept' && p.valid_until < dayKey());
     return dialog({ title: labels[d.pact], action: labels[d.pact], body: `<label>Note${needNote ? '' : ' (optional)'}<textarea name="note" rows="3" ${needNote ? 'required' : ''} placeholder="${d.pact === 'decline' ? 'Why they declined' : d.pact === 'revise' ? 'What is changing in this version' : ''}"></textarea></label>${d.pact === 'revise' ? `<p class="small mute">The proposal returns to draft as v${p.revision + 2}.0. The version that was sent stays in the change history.</p>` : ''}`,
@@ -1041,6 +1092,14 @@ document.addEventListener('click', (e) => {
     if (d.iact === 'void') {
       return dialog({ title: i.status === 'Draft' ? 'Delete draft' : 'Void invoice', danger: true, action: i.status === 'Draft' ? 'Delete' : 'Void', body: `<label>Reason<input name="note" required></label><p class="small mute">${i.status === 'Draft' ? 'Drafts have no number yet, so nothing is skipped.' : 'A voided invoice keeps its number and stays on record.'}</p>`,
         async onSave(f) { const r = await api.rpc('crm_doc_action', { p_kind: 'invoice', p_id: id, p_action: 'void', p_note: f.elements.note.value.trim(), p_extra: {} }); docDirty = false; await reload(); if (r?.deleted) go('invoices'); } });
+    }
+    if (d.iact === 'paidfull') return confirmBox('Mark paid in full', `Record a payment of ${money(i.balance)} received today? Use Record a payment instead to enter the method and check number.`, 'Mark paid', async () => {
+      await api.insert('crm_payments', { invoice_id: id, amount: Number(i.balance), received_on: dayKey(), method: 'Other', note: 'Marked paid in full' }); await reload(); toast('Marked paid.'); });
+    if (['writeoff', 'dispute', 'resolve', 'sent', 'reinstate'].includes(d.iact)) {
+      const map = { writeoff: ['write_off', 'Write off', `Write off the balance of ${money(i.balance)}? It stays on record and leaves the outstanding totals.`, true], dispute: ['dispute', 'Mark disputed / on hold', 'What is the client questioning?', true],
+        resolve: ['resolve', 'Resolve dispute', 'How was it resolved? (optional)', false], sent: ['sent', 'Mark sent', 'Record that this invoice was sent to the client today.', false], reinstate: ['reinstate', 'Reinstate', 'Bring the written-off balance back as due?', false] }[d.iact];
+      return dialog({ title: map[1], action: map[1], danger: d.iact === 'writeoff', body: `<p>${esc(map[2])}</p>${['sent', 'reinstate'].includes(d.iact) ? '' : `<label>${map[3] ? 'Reason' : 'Note'}<textarea name="note" rows="3" ${map[3] ? 'required' : ''}></textarea></label>`}`,
+        async onSave(f) { await api.rpc('crm_invoice_mark', { p_id: id, p_action: map[0], p_note: tidy(f.elements.note?.value) }); await reload(); toast('Done.'); } });
     }
     if (d.iact === 'pay') {
       return dialog({ title: 'Record a payment', action: 'Record payment', body: `<p>Balance due ${money(i.balance)}.</p><div class="two"><label>Amount<input type="number" name="amount" min="0.01" max="${i.balance}" step="0.01" value="${i.balance}" required></label>
@@ -1139,14 +1198,14 @@ function setTheme(t) { theme = document.documentElement.dataset.theme = t; try {
 let lastPage = '';
 function render() {
   if (!me) return;
-  const { page, id } = route(); const fn = PAGES[page] || PAGES.home; const here = page + (id || '');
-  const current = { company: 'companies', contact: 'contacts', proposal: 'proposals', invoice: 'invoices', deliverable: 'deliverables', engagement: 'engagements', eform: 'engagements', item: 'engagements' }[page] || page;
+  const { page, id } = route(); const fn = (isAnalyst() && !ANALYST_PAGES.includes(page) ? null : PAGES[page]) || PAGES.home; const here = page + (id || '');
+  const current = { company: 'companies', contact: 'contacts', proposal: 'proposals', invoice: 'invoices', deliverable: 'deliverables', engagement: 'engagements', eform: 'engagements', item: 'engagements', agreement: 'agreements' }[page] || page;
   const keepOpen = here === lastPage ? $$('[data-act][open]').map((d) => d.dataset.act) : [];
   const closed = $$('[data-keep]:not([open])').map((d) => d.dataset.keep);
   $('#app').innerHTML = `<div class="shell"><aside class="side"><a class="brand" href="#home"><img src="./assets/emblem.jpg" alt=""><div><b>Griffin Consulting</b><span>Workspace</span></div></a>
     <nav aria-label="Workspace">${nav().map(([k, l, n]) => `<a href="#${k}"${k === current ? ' aria-current="page"' : ''}>${l}${n ? `<span class="pill">${n}</span>` : ''}</a>`).join('')}</nav>
     <div class="foot"><a href="../academy/index.html">Griffin Academy</a><a href="../index.html">Company website</a><button class="btn sm" data-theme-btn>${theme === 'dark' ? 'Light theme' : 'Dark theme'}</button><button class="btn sm" data-signout>Sign out</button></div></aside>
-    <main class="main" id="main">${api.demo ? '<p class="demo">Demo with made-up records. Try anything; it resets when you reload.</p>' : ''}<div class="bar"><div class="find"><input type="search" id="find" placeholder="Search companies and contacts" aria-label="Search companies and contacts" autocomplete="off"><div class="hits" hidden></div></div></div>${fn(id)}</main></div>`;
+    <main class="main" id="main">${api.demo ? '<p class="demo">Demo with made-up records. Try anything; it resets when you reload.</p>' : ''}${isAnalyst() ? '' : `<div class="bar"><div class="find"><input type="search" id="find" placeholder="Search companies and contacts" aria-label="Search companies and contacts" autocomplete="off"><div class="hits" hidden></div></div></div>`}${fn(id)}</main></div>`;
   keepOpen.forEach((a) => { const d = $(`[data-act="${CSS.escape(a)}"]`); if (d) d.open = true; });
   if (id && here === lastPage) closed.forEach((k) => { const d = $(`[data-keep="${k}"]`); if (d) d.open = false; });
   if (here !== lastPage) { window.scrollTo(0, 0); lastPage = here; docDirty = false; }
@@ -1156,9 +1215,16 @@ async function open() {
   render(); const { page, id } = route();
   if (id && listOf(page).some((r) => r.id === id)) await attempt(async () => { await loadTimeline(page, id); if (route().id === id) render(); });
 }
+let lastChores = 0;
+async function chores() {   // emails waiting for signers and reviewers go out from this partner's Gmail; access past its end date stops
+  if (!me || isAnalyst() || Date.now() - lastChores < 5 * 60000) return 0; lastChores = Date.now();
+  try { const [a, b, c] = await Promise.all([api.rpc('crm_agreement_notify', {}), api.rpc('crm_review_notify', {}), api.rpc('crm_access_expire', {})]); return a + b + c; } catch { return 0; }
+}
+async function notifyNow() { lastChores = 0; const n = await chores(); if (n) await reload(); return n; }
 async function reload() {
   const d = await api.load(); S = { ...S, ...d }; me = S.staff.find((s) => s.user_id === uid && s.active) || null;
   if (!me) return noAccess();
+  if (await chores()) { S = { ...S, ...await api.load() }; }
   const { page, id } = route(); if (id && rec.id === id) await loadTimeline(page, id);
   render();
 }
@@ -1181,6 +1247,9 @@ document.addEventListener('click', (e) => {
   if (!b || b.closest('#dialog-root')) return;
   const d = b.dataset, { page, id } = route(), r = id && listOf(page).find((x) => x.id === id);
   if (eg.onClick(b, d, page, id)) return;
+  if (ag.onClick(b, d, page, id)) return;
+  if (rp.onClick(b, d)) return;
+  if (teamClick(b, d, page, id)) return;
   if ('themeBtn' in d) return setTheme(theme === 'dark' ? 'light' : 'dark');
   if ('signout' in d) return api.signOut();
   if (d.new) return editRecord(d.new);
@@ -1226,17 +1295,22 @@ document.addEventListener('submit', (e) => {
   if (!me || e.target.closest('#dialog-root')) return;
   e.preventDefault(); const { page, id } = route(), r = listOf(page).find((x) => x.id === id), f = e.target;
   if ('compose' in f.dataset) attempt(() => submitActivity(page, r, f), e.submitter);
+  if (f.dataset.agform) attempt(() => ag.onSubmit(f), e.submitter);
   if ('follow' in f.dataset) attempt(async () => { await api.update(table(page), id, { follow_up: tidy(f.d.value), follow_up_note: tidy(f.n.value) }); await reload(); toast('Follow-up saved.'); }, e.submitter);
 });
 document.addEventListener('change', (e) => {
   if (!me || e.target.closest('#dialog-root')) return;
   if (eg.onChange(e.target)) return;
+  if (ag.onChange(e.target) || rp.onChange(e.target)) return;
+  if (e.target.dataset.prole) { const a = S.access.find((x) => x.id === e.target.dataset.prole); return attempt(async () => { await api.rpc('crm_portal_set_role', { p_id: a.id, p_role: e.target.value }); await reload(); toast(`${a.email} is now ${e.target.value === 'full' ? 'an approver' : 'a reviewer'}.`); }); }
+  if (e.target.dataset.testco) return attempt(async () => { await api.update('crm_companies', e.target.dataset.testco, { is_test: e.target.checked }); await reload(); toast(e.target.checked ? 'Marked as a test company: left out of financial reports.' : 'No longer a test company.'); });
   if (e.target.dataset.status) { const [k, id] = e.target.dataset.status.split(':'); return changeStatus(k, id, e.target.value).then(() => dialogOpen && render()); }
   if ('hfilter' in e.target.dataset) { rec.filter = e.target.value; return render(); }
   filterEvent(e);
 });
 const filterEvent = (e) => { const box = e.target.closest('[data-filters]'); if (!box) return; const k = box.dataset.filters; filt[k][e.target.name] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; $('[data-rows]').innerHTML = rows(k); };
 document.addEventListener('input', (e) => {
+  if (me && rp.onInput(e.target)) return;
   if (e.target.id !== 'find') return filterEvent(e);
   const q = e.target.value.trim().toLowerCase(), hits = $('.hits');
   const found = q.length < 2 ? [] : allRecords().filter((x) => hay(x.kind, x.r).includes(q) || (digits(q).length > 3 && PHONES.some((p) => digits(x.r[p]).includes(digits(q))))).slice(0, 8);
@@ -1247,7 +1321,11 @@ window.addEventListener('hashchange', () => { if (me) open(); });
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60000);
 
-eg.initEngage({ get S() { return S; }, me: () => me, esc, when, day, dayKey, options, toast, attempt, dialog, confirmBox, reload: () => reload(), go, render: () => render(), api, staffName, coName, tidy, printSheet });
+eg.initEngage({ get S() { return S; }, me: () => me, esc, when, day, dayKey, options, toast, attempt, dialog, confirmBox, reload: () => reload(), go, render: () => render(), api, staffName, coName, tidy, printSheet, newChange: (e) => ag.newChange(e) });
+const agx = { get S() { return S; }, me: () => me, esc, when, day, dayKey, options, toast, attempt, dialog, confirmBox, reload: () => reload(), go, render: () => render(), api, tidy, printSheet,
+  company, contact, proposal, coName, contactsAt, historyCard, partnerCount: staffCount, notifyNow, save, overdue, invStatus, formTitle: eg.formTitle,
+  printAny: (k, id) => (k === 'agreement' ? ag.printAgreement(id) : k === 'form' ? eg.printFormById(id) : printDoc(k, id)) };
+ag.initAgreements(agx); rp.initReports(agx);
 
 // ---------------------------------------------------------------- sign in
 let uid = null;
@@ -1270,6 +1348,7 @@ async function start() {
   const user = await api.user(); if (!user) return signInPage();
   uid = user.id; S = { ...S, ...await api.load() }; me = S.staff.find((s) => s.user_id === uid && s.active) || null;
   if (!me) return noAccess();
+  if (await chores()) S = { ...S, ...await api.load() };
   await open();
 }
 api.onSignedOut(() => { uid = null; S = EMPTY(); rec = { id: null, items: [], tab: 'comment', filter: '', limit: 200 }; signInPage(); });
