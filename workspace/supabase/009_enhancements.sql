@@ -412,12 +412,12 @@ begin
   values ('contract', p.id, p.company_id, p.contact_id, 'Services agreement: ' || p.title) returning id into a;
   select * into k from public.crm_contacts where id = p.contact_id;
   perform set_config('crm.action', 'on', true);
-  if coalesce(p.signed_name, '') <> '' and coalesce(k.company_email, k.email, k.personal_email) is not null then
+  if coalesce(p.signed_name, '') <> '' and coalesce(k.company_email, k.personal_email) is not null then
     insert into public.crm_agreement_signers (agreement_id, seq, side, name, email, title)
-    values (a, 1, 'client', p.signed_name, coalesce(k.company_email, k.email, k.personal_email), p.signed_title);
-  elsif k.id is not null and coalesce(k.company_email, k.email, k.personal_email) is not null then
+    values (a, 1, 'client', p.signed_name, coalesce(k.company_email, k.personal_email), p.signed_title);
+  elsif k.id is not null and coalesce(k.company_email, k.personal_email) is not null then
     insert into public.crm_agreement_signers (agreement_id, seq, side, name, email, title)
-    values (a, 1, 'client', concat_ws(' ', k.first_name, k.last_name), coalesce(k.company_email, k.email, k.personal_email), k.position);
+    values (a, 1, 'client', concat_ws(' ', k.first_name, k.last_name), coalesce(k.company_email, k.personal_email), k.position);
   end if;
   select * into s from public.crm_staff where user_id = coalesce(p.sent_by, p.created_by) and role = 'partner';
   if s.user_id is not null then
@@ -935,6 +935,8 @@ create table public.crm_access_requests (
   person_last text not null check (btrim(person_last) <> '' and length(person_last) <= 60),
   person_name text generated always as (person_first || ' ' || person_last) stored,
   title text check (title is null or length(title) <= 120), phone text check (phone is null or length(phone) <= 30),
+  teams text check (teams is null or length(teams) <= 200), webex text check (webex is null or length(webex) <= 200), zoom text check (zoom is null or length(zoom) <= 200),
+  contact_id uuid references public.crm_contacts (id) on delete set null,
   access_from date, access_until date check (access_until is null or access_from is null or access_until >= access_from),
   person_email text not null check (person_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
   role text check (role is null or role in ('full','reviewer')),
@@ -1010,6 +1012,32 @@ begin
   return n;
 end $$;
 
+-- meeting handles on contacts, so the CRM holds how to reach each person
+alter table public.crm_contacts add column if not exists teams text check (teams is null or length(teams) <= 200);
+alter table public.crm_contacts add column if not exists webex text check (webex is null or length(webex) <= 200);
+alter table public.crm_contacts add column if not exists zoom text check (zoom is null or length(zoom) <= 200);
+
+-- every access request lands in the CRM: find the person by email, fill in what is missing, link them to the company
+create or replace function private.crm_contact_upsert(p_company uuid, p jsonb) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare k uuid; em text := lower(btrim(p ->> 'email'));
+begin
+  select id into k from public.crm_contacts where lower(coalesce(company_email, '')) = em or lower(coalesce(personal_email, '')) = em order by archived, created_at limit 1;
+  if k is null then
+    insert into public.crm_contacts (first_name, last_name, position, office_phone, company_email, teams, webex, zoom, source, status)
+    values (btrim(p ->> 'first_name'), nullif(btrim(p ->> 'last_name'), ''), nullif(btrim(p ->> 'title'), ''), nullif(btrim(p ->> 'phone'), ''), em,
+            nullif(btrim(p ->> 'teams'), ''), nullif(btrim(p ->> 'webex'), ''), nullif(btrim(p ->> 'zoom'), ''), 'Past client', 'Customer')
+    returning id into k;
+  else
+    update public.crm_contacts set position = coalesce(position, nullif(btrim(p ->> 'title'), '')), office_phone = coalesce(office_phone, nullif(btrim(p ->> 'phone'), '')),
+      teams = coalesce(nullif(btrim(p ->> 'teams'), ''), teams), webex = coalesce(nullif(btrim(p ->> 'webex'), ''), webex), zoom = coalesce(nullif(btrim(p ->> 'zoom'), ''), zoom)
+     where id = k;
+  end if;
+  insert into public.crm_affiliations (company_id, contact_id) select p_company, k
+   where not exists (select 1 from public.crm_affiliations where company_id = p_company and contact_id = k and ended_on is null);
+  return k;
+end $$;
+
 create or replace function public.portal_request_access(p_company uuid, p_kind text, p_person jsonb, p_role text default null, p_note text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare id uuid; fn text := btrim(p_person ->> 'first_name'); ln text := btrim(p_person ->> 'last_name'); p_email text := lower(btrim(p_person ->> 'email'));
@@ -1028,8 +1056,10 @@ begin
   if exists (select 1 from public.crm_access_requests where company_id = p_company and kind = p_kind and lower(person_email) = lower(btrim(p_email)) and status = 'Pending') then
     raise exception 'That request is already waiting for Griffin Consulting.';
   end if;
-  insert into public.crm_access_requests (company_id, kind, person_first, person_last, person_email, title, phone, access_from, access_until, role, note, requested_name, requested_email)
-  values (p_company, p_kind, fn, ln, p_email, left(nullif(btrim(p_person ->> 'title'), ''), 120), left(nullif(btrim(p_person ->> 'phone'), ''), 30), af, au,
+  insert into public.crm_access_requests (company_id, kind, person_first, person_last, person_email, title, phone, teams, webex, zoom, contact_id, access_from, access_until, role, note, requested_name, requested_email)
+  values (p_company, p_kind, fn, ln, p_email, left(nullif(btrim(p_person ->> 'title'), ''), 120), left(nullif(btrim(p_person ->> 'phone'), ''), 30),
+          left(nullif(btrim(p_person ->> 'teams'), ''), 200), left(nullif(btrim(p_person ->> 'webex'), ''), 200), left(nullif(btrim(p_person ->> 'zoom'), ''), 200),
+          private.crm_contact_upsert(p_company, p_person), af, au,
           case when p_kind = 'portal_add' then p_role end, nullif(btrim(p_note), ''), private.portal_name(), private.portal_email())
   returning crm_access_requests.id into id;
   perform private.crm_post(p_company, null, 'Access request: ' || case p_kind when 'lms_add' then 'Griffin Academy access for ' when 'lms_remove' then 'remove Griffin Academy access for '
@@ -1071,13 +1101,8 @@ begin
   select id into u from auth.users where lower(email) = lower(r.person_email);
   if p_approve and r.kind in ('portal_add','lms_add') then
     -- keep the person in the CRM so every email reaches their timeline
-    select k.id into k_id from public.crm_contacts k where lower(coalesce(k.company_email, k.email, k.personal_email, '')) = lower(r.person_email) limit 1;
-    if k_id is null then
-      insert into public.crm_contacts (first_name, last_name, position, office_phone, company_email, source, status)
-      values (r.person_first, r.person_last, r.title, r.phone, lower(r.person_email), 'Past client', 'Customer') returning id into k_id;
-    end if;
-    insert into public.crm_affiliations (company_id, contact_id) select c.id, k_id
-     where not exists (select 1 from public.crm_affiliations where company_id = c.id and contact_id = k_id and ended_on is null);
+    k_id := coalesce(r.contact_id, private.crm_contact_upsert(c.id, jsonb_build_object('first_name', r.person_first, 'last_name', r.person_last, 'email', r.person_email,
+              'title', r.title, 'phone', r.phone)));
   end if;
   if p_approve then
     if r.kind = 'portal_add' then
@@ -1154,3 +1179,4 @@ revoke execute on function public.esign_load(uuid), public.esign_sign(uuid, text
 grant execute on function public.esign_load(uuid), public.esign_sign(uuid, text, text, boolean), public.esign_decline(uuid, text) to anon, authenticated;
 
 revoke execute on function private.crm_try_email(uuid, text, text, text), private.crm_lms_join() from authenticated, public, anon;
+revoke execute on function private.crm_contact_upsert(uuid, jsonb) from authenticated, public, anon;
