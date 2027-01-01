@@ -1,6 +1,6 @@
 // Engagements: checklist steps, tasks, template forms, gates, schedule (Gantt) and dashboards.
 // workspace.js passes in its helpers and state with initEngage(); everything here reads S through X.S.
-import { TEMPLATES, formHtml, readForm, calcHtml, filled, formSheet, keyOf, adoption } from './templates.js?v=2';
+import { TEMPLATES, formHtml, readForm, calcHtml, filled, formSheet, keyOf, adoption } from './templates.js?v=3';
 import { gantt, ganttKey, hbars, stack, lines, donut, rag, STATUS_COLOR } from './charts.js?v=1';
 import { COMM_TYPES, MATERIAL_TYPES, standardsChecks } from './starters.js?v=1';
 import { ITEM_KINDS, STEP_STATUSES, PRIORITIES, EFFORTS, PHASE_NAMES, metrics, burnup, stepLate, itemLate, stepEstimate } from './engage-core.js?v=2';
@@ -214,7 +214,7 @@ function checkTab(e) {
     const late = stepLate(s, today()), mine = its.filter((i) => i.step_id === s.id), est = stepEstimate(s, its);
     const appr = s.kind === 'gate' && s.client_visible ? `<p class="small" style="margin-top:4px">${s.approver_email ? `Client approver: ${X.esc(s.approver_email)}${s.backup_email ? `, backup ${X.esc(s.backup_email)}` : ''}` : '<span class="late">No client approver named yet</span>'}${partner() && s.gate_state !== 'Approved' ? ` <button class="btn sm" data-gappr="${s.id}">Gate approvers</button>` : ''}</p>` : '';
     const gate = s.kind !== 'gate' ? '' : !partner() ? `<div class="row" style="gap:6px;margin-top:4px">${s.gate_state ? pill(s.gate_state) : ''}</div>` : `<div class="row" style="gap:6px;margin-top:4px">${s.gate_state ? pill(s.gate_state) : ''}${s.gate_state === 'Approved' ? `<span class="small mute">by ${X.esc(s.gate_by_name)}, ${X.esc(X.when(s.gate_at))}</span>`
-      : `${s.gate_state === 'Submitted' ? '' : `<button class="btn sm gold" data-gsubmit="${s.id}"${s.phase > e.phase ? ' disabled title="Finish the earlier gate first"' : ''}>Send for approval</button>`}${s.gate_state === 'Submitted' ? `<button class="btn sm" data-grecord="${s.id}">Record client decision</button><span class="small mute">sent ${X.esc(X.when(s.gate_submitted_at))}</span>` : ''}`}</div>${s.gate_note && s.gate_state === 'Changes requested' ? `<p class="small late">${X.esc(s.gate_note)}</p>` : ''}` : '';
+      : `${s.gate_state === 'Submitted' ? '' : `<button class="btn sm gold" data-gsubmit="${s.id}"${s.phase > e.phase ? ' disabled title="Finish the earlier gate first"' : ''}>Send for approval</button>`}${s.gate_state === 'Submitted' ? `<button class="btn sm" data-grecord="${s.id}">Record client decision</button><span class="small mute">sent ${X.esc(X.when(s.gate_submitted_at))}</span>` : ''}`}</div>${s.gate_note && s.gate_state === 'Changes requested' ? `<p class="small late">${X.esc(s.gate_note)}</p>` : ''}`;
     return `<tr class="${s.kind === 'gate' ? 'gate' : ''}"><td class="small mute">${X.esc(s.code)}</td>
       <td>${partner() ? `<button class="link" data-sedit="${s.id}" style="text-align:left">${X.esc(s.title)}</button>` : `<b>${X.esc(s.title)}</b>`}${s.template ? `<br><span class="small">${s.template.split(',').map((c) => TEMPLATES[c] ? `<a href="#eform-${e.id}.${c}">${X.esc(formLabel(c))}</a>` : c).join('; ')}</span>` : ''}${s.frameworks ? ` <span class="small mute">${X.esc(s.frameworks)}</span>` : ''}${s.client_visible ? '' : ' <span class="pill">Internal</span>'}${gate}${appr}</td>
       <td>${s.kind === 'gate' || !partner() ? pill(s.status, late) : `<select data-sstat="${s.id}" aria-label="Status">${X.options(STEP_STATUSES, s.status)}</select>${late ? '<span class="small late">Late</span>' : ''}`}${s.status_note && s.kind !== 'gate' ? `<br><span class="small mute">${X.esc(s.status_note)}</span>` : ''}</td>
@@ -437,7 +437,7 @@ function sizeDialog(e) {
   const has = (re) => lines.some((c) => re.test(c));
   const suggest = (s) => (!has(/^EL/) && /eLearning|SCORM/i.test(s.title)) || (!has(/^OCM|^STK/) && /ADKAR|change impact|saturation|resistance|sponsor coach/i.test(s.title)) || (!has(/^LMS|^CNV/) && /LMS/i.test(s.title)) || (!has(/^ILT|^FAC/) && /facilitator|train-the-trainer|classroom/i.test(s.title));
   X.dialog({ title: 'Size the plan to the approved hours', wide: true, action: 'Apply', body: `<p>Approved: <b>${Math.round(x.budget)} h</b>. The plan now projects <b>${Math.round(x.projected)} h</b>, using full-size estimates.</p>
-    <p class="small mute">1. Tick the steps this client did not buy; they are marked Not applicable with your reason. Ticked ahead of time: steps that look outside the services on the proposal (${X.esc(lines.filter(Boolean).join(', ') || 'no lines'))}). 2. The remaining estimates are scaled so the plan adds up to the approved hours. Finished steps count the hours actually logged. You can still change any estimate afterward.</p>
+    <p class="small mute">1. Tick the steps this client did not buy; they are marked Not applicable with your reason. Ticked ahead of time: steps that look outside the services on the proposal (${X.esc(lines.filter(Boolean).join(', ') || 'no lines')}). 2. The remaining estimates are scaled so the plan adds up to the approved hours. Finished steps count the hours actually logged. You can still change any estimate afterward.</p>
     <fieldset class="phases"><legend>Steps that do not apply</legend><div class="checks" style="max-height:260px;overflow:auto;width:100%">${open.map((s) => `<label class="check"><input type="checkbox" name="na" value="${s.id}"${suggest(s) ? ' checked' : ''}>${X.esc(s.code)} ${X.esc(s.title.slice(0, 80))} <span class="small mute">${hrs(s.est_hours)}</span></label>`).join('')}</div></fieldset>
     <label>Why they do not apply<input name="why" value="Not in the signed proposal's scope"></label>
     <label class="check"><input type="checkbox" name="scale" checked>Scale the remaining estimates to fit ${Math.round(x.budget)} h</label>`,
@@ -466,6 +466,9 @@ export function analystHome() {
       ${sts.length ? `<section class="card"><h2>Steps I own</h2>${sts.map((s) => `<div class="item"><div><a href="#engagement-${s.engagement_id}">${X.esc(s.code)} ${X.esc(s.title)}</a></div>${pill(s.status, stepLate(s, today()))}</div>`).join('')}</section>` : ''}</div>
       <section class="card"><h2>With client reviewers</h2>${waiting.map((r) => `<div class="item"><div><a href="#item-${r.item_id}">${X.esc(item(r.item_id)?.title || '')}</a> <span class="small mute">${X.esc(r.name || r.email)}</span></div></div>`).join('') || '<p class="empty">Nothing out for review.</p>'}</section></div>`;
 }
+
+export const formTitle = (c) => TEMPLATES[c]?.title || c;
+export function printFormById(id) { const [eid, code] = id.split('.'); const f = formsOf(eid)[code]; printForm(eid, code, f?.data || {}); }
 
 // ---------------------------------------------------------------- saving
 async function saveForm() {

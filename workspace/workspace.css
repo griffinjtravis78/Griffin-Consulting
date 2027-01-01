@@ -123,3 +123,8 @@ button.stat:hover{border-color:var(--gold)}
 .stages .stat .rag{font-size:18px}
 table.heat{min-width:0!important}table.heat th,table.heat td{white-space:nowrap}table.heat td.num,table.heat th.num{width:64px;min-width:64px;text-align:center}
 .ftable>.btn,.card.stack>.btn.sm{justify-self:start}
+/* approvals, signatures and reports on printed sheets */
+.sheet .approval{margin-top:18px;border:2px solid #2E7D4F;border-radius:6px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:10pt}.sheet .approval b{color:#2E7D4F;font-size:11pt;display:block;width:100%}
+.sheet .sigs{display:grid;grid-template-columns:1fr 1fr;gap:22px 28px;margin-top:12px}.sheet .sig{display:flex;flex-direction:column;font-size:10pt}.sheet .sig .line{border-bottom:1px solid #333;min-height:28px;font-family:'Brush Script MT',cursive;font-size:16pt}
+.sheet .pb{break-before:page;page-break-before:always}.sheet h3{font-size:11pt;margin:14px 0 4px}.sheet p{margin:0 0 6px}
+tr.tot td{border-top:2px solid var(--line,#ccc)}

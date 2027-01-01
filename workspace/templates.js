@@ -14,13 +14,13 @@ export const TEMPLATES = {
   K1: { title: 'Governance charter', phase: 0, intro: 'Roles, decision rights, RACI, meetings, escalation and change requests. The sponsor signs this at Gate 0.',
     fields: ['Meeting schedule|long', 'Escalation path|long', 'Change request process and approval threshold|long'],
     tables: [
-      { title: 'Roles', cols: ['Role|Executive sponsor/Steering committee/Client project lead/Griffin Consulting lead/Change lead/Change champion/SME/Other', 'Name', 'Organization', 'Responsibilities|long', 'Time commitment'], rows: 6 },
+      { title: 'Roles', cols: ['Role|Executive sponsor/Steering committee/Client project lead/Griffin Consulting lead/Change lead/Change champion/SME/Other', 'Name', 'Organization', 'Email', 'Phone', 'Responsibilities|long', 'Time commitment'], rows: 6 },
       { title: 'Decision rights', cols: ['Decision', 'Decides', 'Consulted', 'Time to decide'], rows: 4 },
       { title: 'RACI', cols: ['Deliverable or gate', 'Sponsor|R/A/C/I', 'Steering|R/A/C/I', 'Client lead|R/A/C/I', 'Griffin lead|R/A/C/I', 'Change lead|R/A/C/I', 'Champions|R/A/C/I'], rows: 6,
         seed: ['Gate 0: governance charter', 'Gate 1: analysis report', 'Gate 2: design document', 'Gate 3: final build', 'Gate 4: go-live', 'Gate 5: evaluation report'] },
     ] },
   K2: { title: 'Stakeholder analysis', phase: 0, internal: true, intro: 'Individuals whose support the change depends on. Internal: never shown in the client portal.',
-    tables: [{ title: 'Stakeholders', cols: ['Stakeholder', 'Role', 'Influence|' + HL, 'Interest|' + HL, 'Current support|Resisting/Neutral/Supportive/Champion', 'Needed support|Resisting/Neutral/Supportive/Champion',
+    tables: [{ title: 'Stakeholders', cols: ['Stakeholder', 'Role', 'Email', 'Phone', 'Influence|' + HL, 'Interest|' + HL, 'Current support|Resisting/Neutral/Supportive/Champion', 'Needed support|Resisting/Neutral/Supportive/Champion',
       'What they care about|long', 'Concerns|long', 'Engagement plan|long', 'Owner', 'Next check-in|date'], rows: 4 }],
     calc: (d) => { const r = rows(d, 'Stakeholders'), lvl = ['Resisting', 'Neutral', 'Supportive', 'Champion'];
       const gap = r.filter((x) => lvl.indexOf(x.needed_support) - lvl.indexOf(x.current_support) >= 2 && x.current_support);

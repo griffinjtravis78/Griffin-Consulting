@@ -3,7 +3,7 @@
 import { createClient } from '../academy/assets/vendor/supabase.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../academy/assets/js/config.js';
 import { esc, money, day, when, pver, qtyText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet, GC } from '../workspace/print.js?v=4';
-import { TEMPLATES, formSheet } from '../workspace/templates.js?v=2';
+import { TEMPLATES, formSheet } from '../workspace/templates.js?v=3';
 import { gantt, ganttKey, hbars } from '../workspace/charts.js?v=1';
 import { ITEM_KINDS, PHASE_NAMES, stepLate, itemLate } from '../workspace/engage-core.js?v=2';
 
@@ -69,6 +69,14 @@ function history(id) {
 
 // ---------------------------------------------------------------- pages
 const route = () => { const h = location.hash.slice(1) || 'home'; const m = /^(proposal|deliverable|invoice|project)-(.+)$/.exec(h); return m ? { page: m[1], id: m[2] } : { page: h }; };
+const reviewer = () => D?.role === 'reviewer';
+const REVIEWER_PAGES = ['reviews', 'access', 'help'];
+const KIND_LABEL = { lms_add: 'Griffin Academy access', lms_remove: 'Remove Griffin Academy access', portal_add: 'Portal access', portal_remove: 'Remove portal access' };
+const formName = (c) => `Form ${c}: ${TEMPLATES[c]?.title || ''}`;
+function printForm(e, f, v) {
+  printSheet(`<div class="lh"><div><b>Griffin Consulting</b><span>${esc(formName(f.code))}</span></div><div class="r"><span>${esc(e.number)}, ${esc(D.company.name)}</span><span>${v ? `Approved version ${v.version}` : 'Sent for your approval'}</span></div></div>
+    ${formSheet(f.code, v ? v.data : f.data)}${v ? `<div class="approval"><b>Approved</b><span>${esc(v.by || '')}</span><span>${esc(v.gate || '')}, version ${v.version}</span><span>${esc(when(v.at))}</span></div>` : ''}`);
+}
 const PAGES = {
   home() {
     const sign = D.proposals.filter((p) => p.status === 'Sent');
@@ -78,6 +86,8 @@ const PAGES = {
       ...sign.map((p) => `<div class="item"><div><a href="#proposal-${p.id}"><b>Review and sign ${esc(pver(p))}</b></a><p class="small mute">${esc(p.title)}, ${money(p.total)}. ${p.valid_until < today() ? '<span class="late">Expired</span>' : `Valid until ${esc(day(p.valid_until))}`}</p></div>${pill('Waiting for you')}</div>`),
       ...review.map((d) => `<div class="item"><div><a href="#deliverable-${d.id}"><b>Review ${esc(d.number)} v${esc(d.version)}: ${esc(d.title)}</b></a><p class="small mute">Please respond by ${esc(day(d.review_due))}. With no response it is accepted on ${esc(day(d.deemed_accepted_on))}.</p></div>${pill('Waiting for you')}</div>`),
       ...(D.engagements || []).flatMap((e) => e.steps.filter((s) => s.kind === 'gate' && s.gate_state === 'Submitted').map((g) => `<div class="item"><div><a href="#project-${e.id}"><b>Approve ${esc(g.title.split(':')[0])} for ${esc(e.title)}</b></a><p class="small mute">${esc(cap(g.title.split(':').slice(1).join(':').trim()))}. Sent ${esc(when(g.gate_submitted_at))}.</p></div>${pill('Waiting for you')}</div>`)),
+      ...(D.agreements || []).filter((a) => a.signers.some((x) => x.link && x.status === 'Ready')).map((a) => `<div class="item"><div><a href="${esc(a.signers.find((x) => x.link && x.status === 'Ready').link)}"><b>Sign ${esc(a.number)}: ${esc(a.title)}</b></a><p class="small mute">${a.kind === 'contract' ? 'Services agreement' : 'Change order'}, sent ${esc(when(a.sent_at))}</p></div>${pill('Waiting for you')}</div>`),
+      ...(D.reviews || []).filter((r) => r.status === 'Ready').map((r) => `<div class="item"><div><a href="#reviews"><b>Review ${esc(r.item.title)}</b></a><p class="small mute">${esc(r.engagement?.title || '')}</p></div>${pill('Waiting for you')}</div>`),
       ...due.map((i) => `<div class="item"><div><a href="#invoice-${i.id}"><b>Invoice ${esc(i.number)}</b></a><p class="small mute">${money(i.balance)} due ${esc(day(i.due_date))}</p></div>${pill(overdue(i) ? 'Overdue' : 'Due')}</div>`),
     ];
     const tracks = D.proposals.filter((p) => ['Sent', 'Accepted'].includes(p.status)).map((p) => {
@@ -98,14 +108,17 @@ const PAGES = {
   project(id) {
     const e = (D.engagements || []).find((x) => x.id === id); if (!e) return missing();
     const tab = ptab[id] || 'sched', gate = e.steps.find((s) => s.kind === 'gate' && s.gate_state === 'Submitted');
+    const gdocs = gate ? (gate.template || '').split(',').map((c) => c.trim()).filter(Boolean).map((c) => e.forms.find((f) => f.code === c)).filter(Boolean) : [];
     return `${back('projects', 'Projects')}<div class="head"><h1>${esc(e.title)}</h1><span class="pill">${esc(e.number)}</span>${pill(e.status)}</div>${projCard(e, true)}
       ${gate ? `<section class="card stack" style="border-color:var(--gold)"><h2>Your approval: ${esc(gate.title.split(':')[0])}</h2><p>${esc(cap(gate.title.split(':').slice(1).join(':').trim()))}.</p>${gate.gate_note ? `<p class="mute">Note from Griffin Consulting: ${esc(gate.gate_note)}</p>` : ''}
-        <p class="small mute">Review the documents for this phase under Documents. Approving locks them as the agreed version and opens the next phase.</p>
-        <form class="stack" data-gate="${gate.id}"><fieldset class="choice" style="border:0;padding:0;margin:0"><legend class="small mute">Decision</legend>
+        <h3>You are approving</h3>${gdocs.map((f) => `<div class="item"><div><b>${esc(formName(f.code))}</b> <span class="small mute">version ${f.version}</span></div><span class="row"><button class="btn sm" data-fview="${e.id}:${f.code}">Open</button><button class="btn sm" data-fprint="${e.id}:${f.code}">Print or save PDF</button></span></div>`).join('') || '<p class="small mute">See the Documents tab.</p>'}
+        <p class="small mute">Approving locks these documents as the agreed version and opens the next phase.</p>
+        ${gate.can_decide ? '' : `<p class="demo">This gate is decided by ${esc(gate.approver_email || 'the named approver')}. You can review the documents, but only they can approve it or request changes.</p>`}
+        ${gate.can_decide ? '' : '<!--'}<form class="stack" data-gate="${gate.id}"><fieldset class="choice" style="border:0;padding:0;margin:0"><legend class="small mute">Decision</legend>
           <label><input type="radio" name="dec" value="approve" required> <span><b>Approve</b><br><span class="small mute">The phase is complete and the next phase can start.</span></span></label>
           <label><input type="radio" name="dec" value="changes"> <span><b>Request changes</b><br><span class="small mute">Griffin Consulting makes the changes and sends it again.</span></span></label></fieldset>
           <label>Comments<textarea name="note" rows="4" placeholder="Required when you request changes."></textarea></label>
-          <div class="row"><button class="btn gold">Submit my decision</button><span class="small mute">Recorded as ${esc(D.name)}, ${esc(day(today()))}.</span></div></form></section>` : ''}
+          <div class="row"><button class="btn gold">Submit my decision</button><span class="small mute">Recorded as ${esc(D.name)}, ${esc(day(today()))}.</span></div></form>${gate.can_decide ? '' : '-->'}</section>` : ''}
       <div class="tabs">${[['sched', 'Schedule'], ['check', 'Checklist'], ['docs', 'Documents'], ['work', 'Communications and materials'], ['hist', 'History']].map(([k, l]) => `<button data-ptab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
       ${{ sched: projSched, check: projCheck, docs: projDocs, work: projWork, hist: projHist }[tab](e)}`;
   },
@@ -129,6 +142,45 @@ const PAGES = {
       <li><b>Projects.</b> Follow each project's progress, schedule and approved documents. Each phase ends with a gate: when we send one, review the phase's documents and approve it or request changes. Approval locks those documents as the agreed version and opens the next phase.</li>
       <li><b>Files.</b> Send purchase orders, signed contracts, source material and vendor forms securely.</li></ol>
     <p>Questions? Call ${GC.phone} or reply to your Griffin Consulting contact. ${GC.street}, ${GC.city}.</p></section>`,
+  contracts() {
+    const list = D.agreements || [];
+    return `<div class="head"><h1>Contracts and change orders</h1></div><div class="card table">${list.length ? `<table><thead><tr><th>Number</th><th>Title</th><th>Signatures</th><th>Status</th><th></th></tr></thead><tbody>${list.map((a) => { const mine = a.signers.find((x) => x.link);
+      return `<tr><td><b>${esc(a.number)}</b><br><span class="small mute">${a.kind === 'contract' ? 'Services agreement' : 'Change order'}</span></td><td>${esc(a.title)}${a.kind === 'change' ? `<br><span class="small mute">${Number(a.hours) ? `${a.hours} hours, ` : ''}${money(a.amount)}${Number(a.schedule_days) ? `, schedule ${a.schedule_days > 0 ? '+' : ''}${a.schedule_days} days` : ''}</span>` : ''}</td>
+        <td class="small">${a.signers.map((x) => `${esc(x.name)}: ${esc(x.status === 'Ready' ? 'waiting' : x.status.toLowerCase())}`).join('<br>')}</td><td>${pill(a.status === 'Out for signature' ? 'Out for signature' : a.status === 'Signed' ? 'Accepted' : a.status).replace('>Accepted<', '>Signed<')}</td>
+        <td>${mine && mine.status === 'Ready' ? `<a class="btn gold sm" href="${esc(mine.link)}">Review and sign</a>` : a.view ? `<a class="btn sm" href="${esc(a.view)}" target="_blank" rel="noopener">View or print</a>` : ''}</td></tr>`; }).join('')}</tbody></table>` : '<p class="empty">No contracts yet.</p>'}</div>
+      <p class="small mute" style="margin-top:10px">Each signer gets their own private signing link by email. You only see a Sign button for agreements sent to you.</p>`;
+  },
+  reviews() {
+    const list = D.reviews || [];
+    return `<div class="head"><h1>Reviews</h1></div><p class="mute" style="margin-bottom:12px">Training materials and communications Griffin Consulting has sent you to review. Approve it (it goes back to Griffin Consulting to finalize), ask for changes, or send it to the next reviewer.</p>
+      ${list.map((r) => `<section class="card stack" style="margin-bottom:12px${r.status === 'Ready' ? ';border-color:var(--gold)' : ''}"><div class="row"><h2>${esc(r.item.title)}</h2>${pill(r.status === 'Ready' ? 'Waiting for you' : r.status === 'Approved' ? 'Accepted' : r.status).replace('>Accepted<', '>Approved<')}</div>
+        <p class="small mute">${esc(r.engagement?.title || '')} · ${esc(ITEM_KINDS[r.item.kind]?.label || r.item.kind)}${r.item.details?.material_type ? `, ${esc(r.item.details.material_type)}` : ''}${r.item.details?.communication_type ? `, ${esc(r.item.details.communication_type)}` : ''} · sent ${esc(when(r.created_at))}</p>
+        ${r.sent_note ? `<p>${esc(r.sent_note)}</p>` : ''}
+        ${r.item.files.length ? `<div>${r.item.files.slice().reverse().map((f, n) => `<div class="item"><div><b>${esc(f.name)}</b>${n === 0 ? ' <span class="pill">Latest</span>' : ''}</div><button class="btn sm" data-get="${esc(f.path)}">Open</button></div>`).join('')}</div>` : ''}
+        ${r.history.length > 1 ? `<p class="small mute">Review path: ${r.history.map((h) => `${esc(h.name || '')} (${esc(h.status === 'Ready' ? 'reviewing' : h.status.toLowerCase())})`).join(' → ')}</p>` : ''}
+        ${r.status === 'Ready' ? `<form class="stack" data-review="${r.id}"><fieldset class="choice" style="border:0;padding:0;margin:0"><legend class="small mute">Decision</legend>
+          <label><input type="radio" name="dec" value="approve" required> <span><b>Approve</b><br><span class="small mute">It is ready. Griffin Consulting finalizes it.</span></span></label>
+          <label><input type="radio" name="dec" value="changes"> <span><b>Request changes</b><br><span class="small mute">Griffin Consulting revises it and sends it again.</span></span></label>
+          <label><input type="radio" name="dec" value="forward"> <span><b>Send to the next reviewer</b><br><span class="small mute">Someone else at your organization reviews it next.</span></span></label></fieldset>
+          <label data-next hidden>Next reviewer's email (they need portal access)<input type="email" name="next"></label>
+          <label>Comments<textarea name="note" rows="4" placeholder="Required when you request changes. Be specific: page, slide or paragraph, and what should change."></textarea></label>
+          <div class="row"><button class="btn gold">Submit my decision</button><span class="small mute">Recorded as ${esc(D.name)}.</span></div></form>` : r.note ? `<p class="small">Your comments: ${esc(r.note)}</p>` : ''}</section>`).join('') || '<p class="empty">Nothing has been sent to you for review.</p>'}`;
+  },
+  access() {
+    const list = D.requests || [];
+    return `<div class="head"><h1>Access requests</h1></div><section class="card stack"><h2>Ask for access, or ask to remove it</h2>
+      <p class="small mute">Griffin Consulting approves each request, usually within one business day. The person gets an email with what to do next, and you get an email when it is done.</p>
+      <form class="stack" data-access><div class="two"><label>What do you need?<select name="kind" required>${options([['lms_add', 'Griffin Academy (training) access'], ['portal_add', 'Client portal access'], ['lms_remove', 'Remove Griffin Academy access'], ['portal_remove', 'Remove client portal access']], '', 'Choose…')}</select></label>
+        <label data-role hidden>Portal role<select name="role">${options([['reviewer', 'Reviewer: reviews training materials and communications'], ...(reviewer() ? [] : [['full', 'Approver: everything, including signing and approvals']])], 'reviewer')}</select></label></div>
+        <div class="two"><label>First name<input name="first_name" required maxlength="60" autocomplete="off"></label><label>Last name<input name="last_name" required maxlength="60" autocomplete="off"></label>
+          <label>Email<input name="email" type="email" required autocomplete="off"></label><label>Job title<input name="title" maxlength="120"></label><label>Phone<input name="phone" type="tel" maxlength="30"></label>
+          <label>Microsoft Teams (optional)<input name="teams" maxlength="200"></label><label>Webex (optional)<input name="webex" maxlength="200"></label><label>Zoom (optional)<input name="zoom" maxlength="200"></label>
+          <label data-period>Access starts (optional)<input name="access_from" type="date"></label><label data-period>Access ends (optional)<input name="access_until" type="date"></label>
+          <label class="wide">Note (optional)<textarea name="note" rows="2" placeholder="Which course or role, or why access should end"></textarea></label></div>
+        <div class="row"><button class="btn gold">Send request</button></div></form></section>
+      <section class="card"><h2>${reviewer() ? 'Your requests' : 'Requests from your organization'}</h2>${list.map((r) => `<div class="item"><div><b>${esc(KIND_LABEL[r.kind])}${r.kind === 'portal_add' ? ` (${r.role === 'full' ? 'approver' : 'reviewer'})` : ''}</b> for ${esc(r.person_name)} <span class="small mute">${esc(r.person_email)}</span>
+        <p class="small mute">Asked by ${esc(r.requested_name || '')}, ${esc(when(r.created_at))}${r.access_until ? `. Until ${esc(day(r.access_until))}` : ''}${r.decided_at ? `. Decided ${esc(when(r.decided_at))}` : ''}</p>${r.decision_note ? `<p class="small">${esc(r.decision_note)}</p>` : ''}</div>${pill(r.status === 'Approved' ? 'Accepted' : r.status === 'Pending' ? 'Waiting for Griffin Consulting' : r.status).replace('>Accepted<', '>Approved<')}</div>`).join('') || '<p class="empty">No requests yet.</p>'}</section>`;
+  },
   proposal(id) {
     const p = prop(id); if (!p) return missing();
     const open = p.status === 'Sent' && p.valid_until >= today();
@@ -197,8 +249,8 @@ function projCheck(e) {
 }
 function projDocs(e) {
   const forms = e.forms.filter((f) => TEMPLATES[f.code]);
-  return forms.length ? forms.map((f) => `<details class="card" style="margin-bottom:10px"><summary>${esc(f.code)}. ${esc(TEMPLATES[f.code].title)} <span class="small mute">${f.approved ? `approved version ${f.approved.version}, ${esc(f.approved.gate || '')}, ${esc(when(f.approved.at))} by ${esc(f.approved.by || '')}` : 'draft, not yet approved'}</span></summary>
-    <div class="paper"><div class="sheet">${formSheet(f.code, f.approved && f.locked ? f.approved.data : f.data)}</div></div>${f.approved && !f.locked ? '<p class="small mute" style="margin-top:8px">A new version is being prepared and will come to you at the next gate.</p>' : ''}</details>`).join('') : '<p class="empty">No documents shared yet.</p>';
+  return forms.length ? forms.map((f) => `<details class="card" style="margin-bottom:10px" id="doc-${f.code}"><summary>${esc(formName(f.code))} <span class="small mute">${f.approved ? `approved version ${f.approved.version}, ${esc(f.approved.gate || '')}, ${esc(when(f.approved.at))} by ${esc(f.approved.by || '')}` : (f.sent ? 'sent to you for approval' : 'draft')}</span></summary>
+    <p style="margin:8px 0"><button class="btn sm" data-fprint="${e.id}:${f.code}">Print or save PDF</button></p><div class="paper"><div class="sheet">${formSheet(f.code, f.approved && f.locked ? f.approved.data : f.data)}</div></div>${f.approved && !f.locked ? '<p class="small mute" style="margin-top:8px">A new version is being prepared and will come to you at the next gate.</p>' : ''}</details>`).join('') : '<p class="empty">No documents shared yet. Documents appear here when a phase is sent to you for approval.</p>';
 }
 function projWork(e) {
   const by = (k) => e.items.filter((i) => i.kind === k);
@@ -216,18 +268,26 @@ function list(title, rows, heads, cells) {
 
 // ---------------------------------------------------------------- drawing
 function render() {
-  const { page, id } = route(), fn = PAGES[page] || PAGES.home, cur = { proposal: 'proposals', deliverable: 'deliverables', invoice: 'invoices', project: 'projects' }[page] || page;
+  const { page, id } = route(), fn = (reviewer() && !REVIEWER_PAGES.includes(page) ? PAGES.reviews : PAGES[page]) || PAGES.home, cur = { proposal: 'proposals', deliverable: 'deliverables', invoice: 'invoices', project: 'projects' }[page] || page;
   const gates = (D.engagements || []).reduce((a, e) => a + e.steps.filter((s) => s.kind === 'gate' && s.gate_state === 'Submitted').length, 0);
   const waiting = D.proposals.filter((p) => p.status === 'Sent').length + D.deliverables.filter((d) => d.status === 'Submitted').length + gates;
-  const nav = [['home', 'Home', waiting], ['projects', 'Projects', gates], ['proposals', 'Proposals'], ['deliverables', 'Deliverables'], ['invoices', 'Invoices'], ['files', 'Files'], ['help', 'Help']];
+  const rv = (D.reviews || []).filter((r) => r.status === 'Ready').length, toSign = (D.agreements || []).filter((a) => a.signers.some((x) => x.link && x.status === 'Ready')).length;
+  const nav = reviewer() ? [['reviews', 'Reviews', rv], ['access', 'Access requests'], ['help', 'Help']]
+    : [['home', 'Home', waiting + rv + toSign], ['projects', 'Projects', gates], ['proposals', 'Proposals'], ['contracts', 'Contracts', toSign], ...((D.reviews || []).length ? [['reviews', 'Reviews', rv]] : []), ['deliverables', 'Deliverables'], ['invoices', 'Invoices'], ['files', 'Files'], ['access', 'Access requests'], ['help', 'Help']];
   $('#app').innerHTML = `<div class="shell"><aside class="side"><a class="brand" href="#home"><img src="../workspace/assets/emblem.jpg" alt=""><div><b>Griffin Consulting</b><span>Client portal</span></div></a>
     ${D.companies.length > 1 ? `<label class="small" style="padding:0 6px 10px">Organization<select data-company>${options(D.companies.map((c) => [c.id, c.name]), company)}</select></label>` : `<p class="small mute" style="padding:0 8px 10px">${esc(D.company.name)}</p>`}
     <nav aria-label="Portal">${nav.map(([k, l, n]) => `<a href="#${k}"${k === cur ? ' aria-current="page"' : ''}>${l}${n ? `<span class="pill">${n}</span>` : ''}</a>`).join('')}</nav>
-    <div class="foot"><a href="guide.html">User guide</a><a href="../index.html">griffinconsult.solutions</a><button class="btn sm" data-theme-btn>${theme === 'dark' ? 'Light theme' : 'Dark theme'}</button><button class="btn sm" data-signout>Sign out</button></div></aside>
+    <div class="foot"><a href="guide.html">User guide</a><a href="../index.html">griffinconsult.solutions</a>${D.lms ? '<a href="../academy/index.html">Griffin Academy</a>' : ''}<button class="btn sm" data-theme-btn>${theme === 'dark' ? 'Light theme' : 'Dark theme'}</button><button class="btn sm" data-signout>Sign out</button></div></aside>
     <main class="main" id="main">${fn(id)}</main></div>`;
   window.scrollTo(0, 0);
 }
-async function reload() { D = await rpc('portal_load', { p_company: company }); company = D.company?.id || null; if (!D.companies.length) return noAccess(); D.engagements = await rpc('portal_engagements', { p_company: company }).catch(() => []); render(); }
+async function reload() {
+  D = await rpc('portal_load', { p_company: company }); company = D.company?.id || null; if (!D.companies.length) return noAccess();
+  D.proposals = D.proposals || []; D.deliverables = D.deliverables || []; D.invoices = D.invoices || []; D.events = D.events || []; D.files = D.files || [];
+  const [eng, agr, req] = await Promise.all([reviewer() ? [] : rpc('portal_engagements', { p_company: company }).catch(() => []), reviewer() ? [] : rpc('portal_agreements', { p_company: company }).catch(() => []), rpc('portal_access_requests', { p_company: company }).catch(() => [])]);
+  D.engagements = eng; D.agreements = agr; D.requests = req; render();
+  const { page, id } = route(); if (page === 'invoice' && id) rpc('portal_invoice_viewed', { p_id: id }).catch(() => {});
+}
 
 // ---------------------------------------------------------------- actions
 document.addEventListener('click', (e) => {
@@ -236,6 +296,9 @@ document.addEventListener('click', (e) => {
   if ('themeBtn' in d) { theme = document.documentElement.dataset.theme = theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('gc_portal_theme', theme); } catch { /* blocked */ } return render(); }
   if ('signout' in d) return db.auth.signOut().then(() => signIn());
   if (d.ptab) { ptab[id] = d.ptab; return render(); }
+  if (d.fprint || d.fview) { const [eid, code] = (d.fprint || d.fview).split(':'), e = D.engagements.find((x) => x.id === eid), f = e.forms.find((x) => x.code === code);
+    if (d.fprint) return printForm(e, f, f.locked && f.approved ? f.approved : null);
+    ptab[eid] = 'docs'; render(); const el = document.getElementById(`doc-${code}`); if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth' }); } return; }
   if (d.print) {
     const r = D[`${d.print}s`].find((x) => x.id === id), p = r.proposal_id && prop(r.proposal_id);
     return printSheet(d.print === 'proposal' ? proposalHtml(r, r.lines, clientOf(r)) : d.print === 'invoice' ? invoiceHtml(r, r.lines, clientOf(r), p ? pver(p) : '') : deliverableHtml(r, clientOf(r), p ? pver(p) : ''));
@@ -276,6 +339,19 @@ document.addEventListener('submit', (e) => {
     if (dec === 'changes' && !note) { f.note.focus(); return toast('Describe the changes you need.', true); }
     return attempt(async () => { await rpc('portal_gate_decide', { p_step: f.dataset.gate, p_decision: dec, p_name: D.name, p_note: note || null }); await reload(); toast(dec === 'approve' ? 'Thank you. The gate is approved and the next phase is open.' : 'Thank you. Griffin Consulting has your requested changes.'); }, e.submitter);
   }
+  if (f.dataset.review) {
+    const dec = f.dec.value, note = f.note.value.trim();
+    if (!dec) return toast('Choose a decision.', true);
+    if (dec === 'changes' && !note) { f.note.focus(); return toast('Describe the changes you need.', true); }
+    if (dec === 'forward' && !f.next.value.trim()) { f.next.focus(); return toast('Enter the next reviewer\'s email.', true); }
+    return attempt(async () => { await rpc('portal_review_decide', { p_review: f.dataset.review, p_decision: dec, p_note: note || null, p_next: tidy(f.next.value), p_name: D.name }); await reload();
+      toast(dec === 'approve' ? 'Thank you. Griffin Consulting will finalize it.' : dec === 'changes' ? 'Thank you. Griffin Consulting has your changes.' : 'Sent to the next reviewer.'); }, e.submitter);
+  }
+  if ('access' in f.dataset) {
+    const v = (n) => tidy(f.elements[n]?.value);
+    return attempt(async () => { await rpc('portal_request_access', { p_company: company, p_kind: v('kind'), p_person: { first_name: v('first_name'), last_name: v('last_name'), email: v('email'), title: v('title'), phone: v('phone'), teams: v('teams'), webex: v('webex'), zoom: v('zoom'), access_from: v('access_from'), access_until: v('access_until') },
+      p_role: v('kind') === 'portal_add' ? v('role') : null, p_note: v('note') }); f.reset(); await reload(); toast('Request sent to Griffin Consulting. You will get an email when it is done.'); }, e.submitter);
+  }
   if ('upload' in f.dataset) {
     return attempt(async () => {
       const file = f.file.files[0]; if (!file) throw new Error('Choose a file.');
@@ -289,8 +365,13 @@ document.addEventListener('submit', (e) => {
     }, e.submitter);
   }
 });
-document.addEventListener('change', (e) => { if (e.target.dataset?.company !== undefined) { company = e.target.value; attempt(reload); } });
-window.addEventListener('hashchange', () => { if (D?.companies.length) render(); });
+document.addEventListener('change', (e) => {
+  if (e.target.dataset?.company !== undefined) { company = e.target.value; attempt(reload); }
+  const f = e.target.form;
+  if (f?.dataset.access !== undefined && e.target.name === 'kind') { const k = e.target.value; $('[data-role]', f).hidden = k !== 'portal_add'; $$('[data-period]', f).forEach((x) => { x.hidden = /remove/.test(k); }); }
+  if (f?.dataset.review && e.target.name === 'dec') $('[data-next]', f).hidden = e.target.value !== 'forward';
+});
+window.addEventListener('hashchange', () => { if (D?.companies.length) { render(); const { page, id } = route(); if (page === 'invoice' && id && !reviewer()) rpc('portal_invoice_viewed', { p_id: id }).catch(() => {}); } });
 
 // ---------------------------------------------------------------- sign in
 function signIn(msg = '') {

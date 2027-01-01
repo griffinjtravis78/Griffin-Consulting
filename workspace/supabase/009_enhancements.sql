@@ -1164,6 +1164,46 @@ revoke execute on function public.portal_request_access(uuid, text, jsonb, text,
 grant execute on function public.portal_request_access(uuid, text, jsonb, text, text), public.portal_access_requests(uuid), public.crm_access_request_decide(uuid, boolean, text), public.crm_access_expire() to authenticated;
 revoke execute on function private.crm_try_email(uuid, text, text, text), private.crm_lms_join() from authenticated, public, anon;
 
+-- ================================================================ 11. test companies and the portal's Academy link
+-- A test company's records stay in the system as examples but are left out of every financial report; only it may issue a $0 invoice.
+alter table public.crm_companies add column if not exists is_test boolean not null default false;
+do $$
+declare def text; was text := 'if iv.total <= 0 then raise exception ''The total must be more than zero.''; end if;';
+begin
+  def := pg_get_functiondef('public.crm_doc_action(text,uuid,text,text,jsonb)'::regprocedure);
+  if position(was in def) = 0 then raise exception 'crm_doc_action has changed; update 009 before running it.'; end if;
+  def := replace(def, was, 'if iv.total < 0 or (iv.total = 0 and not coalesce((select is_test from public.crm_companies where id = iv.company_id), false)) then raise exception ''The total must be more than zero.''; end if;');
+  execute def;
+end $$;
+-- a $0 invoice is settled as soon as it is issued
+create or replace function private.crm_invoice_totals(p uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s numeric; h numeric; pd numeric; was text := coalesce(current_setting('crm.action', true), '');
+begin
+  select coalesce(sum(amount), 0), coalesce(sum(hours) filter (where unit = 'hour'), 0) into s, h from public.crm_invoice_lines where invoice_id = p;
+  select coalesce(sum(amount), 0) into pd from public.crm_payments where invoice_id = p and reversed_at is null;
+  perform set_config('crm.action', 'on', true);
+  update public.crm_invoices i set subtotal = s, hours = h, paid = pd,
+    total = s - i.discount + i.reimbursables + i.tax,
+    balance = case when i.status = 'Void' then 0 else greatest(s - i.discount + i.reimbursables + i.tax - pd - i.written_off, 0) end,
+    status = case when i.status in ('Draft','Void','Written off') then i.status
+                  when s - i.discount + i.reimbursables + i.tax <= 0 then 'Paid'
+                  when pd <= 0 then 'Issued'
+                  when pd >= s - i.discount + i.reimbursables + i.tax then 'Paid'
+                  else 'Partially paid' end
+  where id = p;
+  perform set_config('crm.action', was, true);
+end $$;
+-- the portal shows a Griffin Academy link to people who have Academy access
+do $$
+declare def text;
+begin
+  def := pg_get_functiondef('public.portal_load(uuid)'::regprocedure);
+  def := replace(def, '''role'', ''reviewer'',', '''role'', ''reviewer'', ''lms'', exists (select 1 from public.student_tenants where user_id = auth.uid()) or exists (select 1 from public.course_enrollments where user_id = auth.uid()),');
+  def := replace(def, '''role'', ''full'',', '''role'', ''full'', ''lms'', exists (select 1 from public.student_tenants where user_id = auth.uid()) or exists (select 1 from public.course_enrollments where user_id = auth.uid()),');
+  execute def;
+end $$;
+
 -- ================================================================ function access
 grant execute on all functions in schema private to authenticated;
 revoke execute on function private.crm_override(text, uuid, uuid, text, text), private.crm_contract_draft(uuid), private.crm_agreement_advance(uuid),

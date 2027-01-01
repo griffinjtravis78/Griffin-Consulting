@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Review and sign | Griffin Consulting</title>
+<link rel="icon" type="image/jpeg" href="../workspace/assets/emblem.jpg">
+<link rel="stylesheet" href="../workspace/workspace.css?v=6">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('gc_portal_theme') || 'light'; } catch (e) { /* storage blocked */ }</script>
+<style>
+  .wrap{width:min(860px,100%);margin:0 auto;padding:24px 16px 60px}
+  .doc{white-space:pre-wrap;line-height:1.55;font-size:15px;max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--card)}
+  .doc h3{font-size:15px;margin:14px 0 4px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main" class="wrap"><p class="loading">Loading…</p></main>
+<div id="toasts" aria-live="polite"></div>
+<script type="module">
+import { createClient } from '../academy/assets/vendor/supabase.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../academy/assets/js/config.js';
+import { printSheet } from '../workspace/print.js?v=4';
+
+const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } });
+const token = new URLSearchParams(location.search).get('t') || '';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = (t) => (t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+const toast = (m, bad) => { const d = document.createElement('div'); d.textContent = m; if (bad) d.className = 'bad'; $('#toasts').append(d); setTimeout(() => d.remove(), bad ? 8000 : 4000); };
+const call = async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw new Error(error.message); return data; };
+const fmt = (text) => esc(text).split('\n').map((l) => /^(\d+\. |EXHIBIT|SERVICES AGREEMENT|CHANGE ORDER)/.test(l) ? `<h3>${l}</h3>` : l).join('\n');
+let D;
+
+function certificate(a, signers) {
+  return `<h2>Signature certificate</h2><p class="small">${esc(a.number)}, ${esc(a.title)}. Sent ${esc(when(a.sent_at))}. Completed ${esc(when(a.completed_at))}.</p>
+    <table><thead><tr><th>Signer</th><th>Email</th><th>Signed</th><th>Internet address</th></tr></thead><tbody>${signers.map((s) => `<tr><td>${esc(s.signed_name || s.name)}${s.signed_title ? `, ${esc(s.signed_title)}` : ''}</td><td>${esc(s.email || '')}</td><td>${esc(when(s.signed_at))}</td><td>${esc(s.ip || 'not recorded')}</td></tr>`).join('')}</tbody></table>`;
+}
+function draw() {
+  const a = D.agreement, me = D.me, done = a.status === 'Signed';
+  $('#main').innerHTML = `<div class="row" style="margin-bottom:14px"><img src="../workspace/assets/emblem.jpg" alt="" style="width:44px;border-radius:8px"><div><b>Griffin Consulting</b><br><span class="small mute">Secure signing</span></div></div>
+    <div class="head"><div><h1>${esc(a.title)}</h1><p class="mute">${esc(a.number)} · ${a.kind === 'contract' ? 'Services agreement' : 'Change order'} for ${esc(a.company)}</p></div>
+      <span class="right"><button class="btn" data-print>Print or save PDF</button></span></div>
+    ${done ? `<p class="demo">Signed by everyone on ${esc(when(a.completed_at))}. Thank you.</p>` : a.status === 'Declined' ? '<p class="err">This agreement was declined. Griffin Consulting will follow up.</p>'
+      : me.status === 'Signed' ? `<p class="demo">You signed on ${esc(when(me.signed_at))}. We will email everyone when all signatures are in.</p>`
+      : me.status === 'Waiting' ? '<p class="demo">Someone before you still needs to sign. You will get an email when it is your turn. You can read the agreement now.</p>' : ''}
+    <section class="card stack"><h2>Read the agreement</h2><div class="doc" tabindex="0" aria-label="Agreement text">${fmt(a.terms || '')}</div></section>
+    <section class="card stack" style="margin-top:14px"><h2>Signers</h2>${D.signers.map((s) => `<div class="item"><div><b>${esc(s.name)}</b> <span class="small mute">${esc(s.title || '')}${s.side === 'griffin' ? ', Griffin Consulting' : ''}</span></div>
+      <span class="pill${s.status === 'Signed' ? ' ok' : s.status === 'Declined' ? ' bad' : ''}">${esc(s.status === 'Ready' ? 'Signing now' : s.status)}</span>${s.signed_at ? `<span class="small mute">${esc(when(s.signed_at))}</span>` : ''}</div>`).join('')}</section>
+    ${me.status === 'Ready' && a.status === 'Out for signature' ? `<section class="card stack" style="margin-top:14px;border-color:var(--gold)"><h2>Sign</h2>
+      <form class="stack" data-sign><div class="two"><label>Your full name (your typed signature)<input name="name" required value="${esc(me.name)}" autocomplete="name"></label><label>Your title<input name="title" value="${esc(me.title || '')}" autocomplete="organization-title"></label></div>
+        <label class="check"><input type="checkbox" name="consent" required>I have read this ${a.kind === 'contract' ? 'agreement' : 'change order'}, I am authorized to sign it${me.side === 'client' ? ` for ${esc(a.company)}` : ''}, and I agree to sign electronically. My typed name is my signature, and my name, email, date, time and internet address are recorded.</label>
+        <div class="row"><button class="btn gold">Sign</button><button type="button" class="btn" data-decline>Decline</button></div></form></section>` : ''}
+    ${done ? `<section class="card stack" style="margin-top:14px">${certificate(a, D.signers)}</section>` : ''}
+    <p class="small mute" style="margin-top:18px">Questions? Call 417-438-4173 or reply to the email that brought you here. This link is for ${esc(me.name)} only; please do not forward it.</p>`;
+}
+async function load() {
+  try { D = await call('esign_load', { p_token: token }); draw(); }
+  catch (e) { $('#main').innerHTML = `<div class="card stack"><h1>Link not available</h1><p>${esc(e.message)}</p><p class="mute">If you expected to sign something, contact Griffin Consulting at 417-438-4173.</p></div>`; }
+}
+document.addEventListener('submit', async (e) => {
+  const f = e.target; if (!f.dataset || f.dataset.sign === undefined) return; e.preventDefault();
+  if (!f.consent.checked) return toast('Check the box to agree to sign electronically.', true);
+  const b = f.querySelector('.gold'); b.disabled = true;
+  try { await call('esign_sign', { p_token: token, p_name: f.elements.name.value, p_title: f.elements.title.value, p_consent: true }); toast('Signed. Thank you.'); await load(); }
+  catch (x) { toast(x.message, true); } finally { b.disabled = false; }
+});
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ('print' in b.dataset) { const a = D.agreement; printSheet(`<div class="lh"><div><b>Griffin Consulting</b><span>604 Nelson Drive, Jefferson City, MO 65101 · 417-438-4173</span></div><div class="r"><span>${esc(a.number)}</span><span>${esc(a.status)}</span></div></div>
+    <div style="white-space:pre-wrap">${fmt(a.terms || '')}</div><h3>Signatures</h3><div class="sigs">${D.signers.map((s) => `<div class="sig"><span class="line">${s.signed_name ? `<i>${esc(s.signed_name)}</i>` : ''}</span><b>${esc(s.name)}</b><span>${esc(s.title || '')}</span><span>${s.signed_at ? `Signed electronically ${esc(when(s.signed_at))}` : 'Not yet signed'}</span></div>`).join('')}</div>
+    ${a.status === 'Signed' ? `<div class="pb"></div>${certificate(a, D.signers)}` : ''}`); }
+  if ('decline' in b.dataset) {
+    const why = prompt('Why are you declining? Griffin Consulting will use this to fix the agreement.');
+    if (!why || !why.trim()) return;
+    try { await call('esign_decline', { p_token: token, p_reason: why.trim() }); toast('Declined. Griffin Consulting has been notified.'); await load(); } catch (x) { toast(x.message, true); }
+  }
+});
+load();
+</script>
+</body>
+</html>
