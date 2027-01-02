@@ -118,6 +118,7 @@ export function filePage(id) {
   const d = ui.draft[id] || { links: linkData(id) }; ui.draft[id] = d;
   const t = typeOf(d.doc_type ?? f.doc_type), v = (k) => (d[k] !== undefined ? d[k] : f[k]);
   const locked = ['Superseded', 'Archived'].includes(f.status) || !isPartner();
+  if (!locked && !d.links.length) d.links.push({ kind: 'company', id: '', role: '' });   // start with one row to fill in
   const dis = locked ? ' disabled' : '';
   const dup = f.sha256 && files().filter((x) => x.id !== f.id && x.sha256 === f.sha256);
   const older = files().filter((x) => x.id !== f.id && ['Active', 'In review', 'Excluded'].includes(x.status) && (!v('doc_type') || x.doc_type === v('doc_type')));
@@ -170,9 +171,9 @@ export function filePage(id) {
         <div class="two"><label>Owner<select name="owner"${dis}>${X.options(S().staff.filter((s) => s.active && s.role !== 'analyst').map((s) => [s.user_id, s.name]), v('owner'))}</select></label>
           <label>Tags<input name="tags" value="${X.esc((v('tags') || []).join(', '))}" placeholder="Joplin, bid 2027"${dis}></label></div>
         <label>Replaces an earlier version<select name="supersedes"${dis}>${X.options(older.map((x) => [x.id, `${x.number} ${x.title || x.file_name} (version ${x.version})`]), v('supersedes') ?? '', 'No, this is not a new version')}</select></label></fieldset>
-      <fieldset class="fset"><legend>Linked to *</legend><p class="small mute">The file shows on each record's page, and on the company and contact timelines.</p>
+      <fieldset class="fset"><legend>Linked to *</legend><p class="small mute">Choose the kind of record, then the record. The file shows on each record's page, and on the company and contact timelines.</p>
         <div class="stack" data-flinks>${d.links.map((l, n) => `<div class="flink">${kindSel(l, n)}${recSel(l, n)}<input list="froles" data-flrole="${n}" value="${X.esc(l.role || '')}" placeholder="Role" aria-label="Link ${n + 1}: role"${dis}>${locked ? '' : `<button type="button" class="btn sm" data-flrm="${n}" aria-label="Remove link ${n + 1}">Remove</button>`}</div>`).join('') || '<p class="mute small">No links yet.</p>'}</div>
-        ${locked ? '' : '<button type="button" class="btn sm" data-fladd>Add a link</button>'}<datalist id="froles">${ROLES.map((r) => `<option value="${X.esc(r)}">`).join('')}</datalist></fieldset>
+        ${locked ? '' : '<div class="row"><button type="button" class="btn sm" data-fladd="company">Add a company</button><button type="button" class="btn sm" data-fladd="contact">Add a contact</button><button type="button" class="btn sm" data-fladd="proposal">Add another record</button></div>'}<datalist id="froles">${ROLES.map((r) => `<option value="${X.esc(r)}">`).join('')}</datalist></fieldset>
       ${locked ? (isPartner() ? '<p class="mute">Restore the file to change it.</p>' : '') : `<fieldset class="fset"><legend>Workflow</legend>
         <label class="check"><input type="radio" name="decision" value="workflow"${decision === 'workflow' ? ' checked' : ''}>File it into the workflow${t?.needs_review ? ' (goes to another partner for review)' : ''}</label>
         <label class="check"><input type="radio" name="decision" value="exclude"${decision === 'exclude' ? ' checked' : ''}>Keep it out of the workflow, for reference only</label>
@@ -239,7 +240,6 @@ async function saveIndex(form, mode) {
   const id = form.dataset.fileform, f = fileById(id), d = readForm(form);
   const decision = mode === 'save' ? 'save' : d.decision || 'workflow';
   const links = d.links.filter((l) => l.kind && l.id);
-  if (decision !== 'save' && d.links.some((l) => !l.id)) throw new Error('Choose a record for each link, or remove the empty one.');
   const data = { ...fileData(f), ...d };
   const ask = decision === 'workflow' ? (d.approvers || []) : [], email = d.approval_email !== false;
   data.approvers = ask; data.approval_due = d.approval_due || null; data.approval_note = X.tidy(d.approval_note);
@@ -387,7 +387,7 @@ export function onClick(b, d, page, id) {
   if (d.fopen) { const f = fileById(d.fopen), w = window.open('', '_blank'); X.attempt(async () => { const u = await X.api.fileUrl(f.file_path, 300, f.file_name); if (w) w.location = u; }, b).then((k) => { if (!k) w?.close(); }); return true; }
   if (page !== 'file') return false;
   const form = document.querySelector('[data-fileform]');
-  if ('fladd' in d) { const dr = readForm(form); dr.links.push({ kind: 'company', id: '', role: '' }); X.render(); return true; }
+  if ('fladd' in d) { const dr = readForm(form); const blank = dr.links.findIndex((l) => !l.id); if (blank >= 0) dr.links[blank].kind = d.fladd || 'company'; else dr.links.push({ kind: d.fladd || 'company', id: '', role: '' }); X.render(); document.querySelector(`[data-flrec="${blank >= 0 ? blank : dr.links.length - 1}"]`)?.focus(); return true; }
   if (d.flrm) { const dr = readForm(form); dr.links.splice(Number(d.flrm), 1); X.render(); return true; }
   if (d.docsave) { X.attempt(() => saveIndex(form, d.docsave), b); return true; }
   if (d.fdecide) {

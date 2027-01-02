@@ -4,7 +4,7 @@ import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termTe
 import * as eg from './engage.js?v=4';
 import * as ag from './agreements.js?v=2';
 import * as rp from './reports.js?v=2';
-import * as fl from './files.js?v=2';
+import * as fl from './files.js?v=3';
 
 // ---------------------------------------------------------------- lists used across the app
 const STATUSES = ['New', 'Attempted', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiating', 'Customer', 'Nurture', 'Lost', 'Past Customer'];
