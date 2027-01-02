@@ -126,7 +126,7 @@ export function agreementPage(id) {
     ${btn.length ? `<section class="card stack"><h2>Next step</h2><div class="row">${btn.map(([k, l, c]) => `<button class="btn ${c || ''}" data-agact="${k}">${l}</button>`).join('')}</div>
       ${author && mineToApprove ? '<p class="small mute">The other partner approves this. If they are unavailable, use Emergency override: give the reason, and it is logged for them to review.</p>' : ''}</section>` : ''}
     ${a.terms ? `<details class="card"><summary>The text as sent for signature</summary><div style="white-space:pre-wrap" class="small">${X.esc(a.terms)}</div></details>` : ''}
-    ${X.historyCard(id)}`;
+    ${X.filesCard('agreement', id)}${X.historyCard(id)}`;
 }
 
 // ---------------------------------------------------------------- printing

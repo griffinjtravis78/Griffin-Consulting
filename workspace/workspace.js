@@ -1,9 +1,10 @@
 // Griffin Consulting Workspace
-import { api } from './api.js?v=5';
+import { api } from './api.js?v=6';
 import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet } from './print.js?v=4';
-import * as eg from './engage.js?v=3';
-import * as ag from './agreements.js?v=1';
-import * as rp from './reports.js?v=1';
+import * as eg from './engage.js?v=4';
+import * as ag from './agreements.js?v=2';
+import * as rp from './reports.js?v=2';
+import * as fl from './files.js?v=1';
 
 // ---------------------------------------------------------------- lists used across the app
 const STATUSES = ['New', 'Attempted', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiating', 'Customer', 'Nurture', 'Lost', 'Past Customer'];
@@ -45,7 +46,7 @@ const attempt = async (fn, btn) => {
 };
 
 // ---------------------------------------------------------------- state
-const EMPTY = () => ({ agreements: [], signers: [], overrides: [], reviews: [], requests: [], engagements: [], steps: [], forms: [], items: [], time: [], snapshots: [], events: [], access: [], staff: [], companies: [], contacts: [], links: [], outbox: [], leads: [], mailboxes: [], recent: [], rates: [], proposals: [], plines: [], deliverables: [], invoices: [], ilines: [], payments: [] });
+const EMPTY = () => ({ agreements: [], signers: [], overrides: [], reviews: [], requests: [], engagements: [], steps: [], forms: [], items: [], time: [], snapshots: [], events: [], access: [], staff: [], companies: [], contacts: [], links: [], outbox: [], leads: [], mailboxes: [], recent: [], rates: [], proposals: [], plines: [], deliverables: [], invoices: [], ilines: [], payments: [], files: [], flinks: [], doctypes: [], fsends: [] });
 let S = EMPTY();
 let me = null;                 // my crm_staff row
 const filt = { company: {}, contact: {}, pipe: 'company' };
@@ -213,13 +214,13 @@ const nav = () => {
   if (isAnalyst()) return [['home', 'My work'], ['engagements', 'Engagements'], ['settings', 'Settings']];
   const agw = S.agreements.filter((a) => a.status === 'In review' && (staffCount() < 2 || (a.updated_by || a.created_by) !== me.user_id)).length;
   return [['home', 'Home', due + S.requests.filter((r) => r.status === 'Pending').length], ['companies', 'Companies'], ['contacts', 'Contacts'], ['pipeline', 'Pipeline'], ['proposals', 'Proposals', review],
-    ['agreements', 'Contracts', agw], ['deliverables', 'Deliverables', waiting], ['invoices', 'Invoices', late], ['engagements', 'Engagements', eg.navCount()], ['documents', 'Documents'], ['reports', 'Reports'],
+    ['agreements', 'Contracts', agw], ['deliverables', 'Deliverables', waiting], ['invoices', 'Invoices', late], ['engagements', 'Engagements', eg.navCount()], ['documents', 'Documents', fl.navCount()], ['reports', 'Reports'],
     ['inbox', 'Leads and outbox', inbox], ['settings', 'Settings']];
 };
 const go = (h) => { if (location.hash === '#' + h) render(); else location.hash = h; };
 const isAnalyst = () => me?.role === 'analyst';
 const ANALYST_PAGES = ['home', 'engagements', 'engagement', 'eform', 'item', 'settings'];
-const route = () => { const h = location.hash.slice(1) || 'home'; const m = /^(company|contact|proposal|invoice|deliverable|engagement|eform|item|agreement)-(.+)$/.exec(h); return m ? { page: m[1], id: m[2] } : { page: h }; };
+const route = () => { const h = location.hash.slice(1) || 'home'; const m = /^(company|contact|proposal|invoice|deliverable|engagement|eform|item|agreement|file)-(.+)$/.exec(h); return m ? { page: m[1], id: m[2] } : { page: h }; };
 
 const PAGES = {
   home() {
@@ -237,7 +238,7 @@ const PAGES = {
       return rv.length || od.length || out ? `<p class="demo">${rv.length ? `${rv.length} ${rv.length === 1 ? 'proposal needs' : 'proposals need'} your approval. <a href="#proposals">Review</a>. ` : ''}${out ? `Outstanding invoices: ${money(out)}${od.length ? `, ${od.length} overdue` : ''}. <a href="#invoices">Invoices</a>` : ''}</p>` : ''; })()}
     ${(() => { const ev = S.events.filter((e) => e.side === 'client' && Date.now() - new Date(e.at) < 14 * 864e5).slice(-6).reverse();
       return ev.length ? `<section class="card" style="margin-bottom:16px"><h2>From the client portal</h2>${ev.map((e) => { const href = `#${e.kind}-${e.doc_id}`; return `<div class="item"><div><a href="${href}"><b>${esc(e.event)}</b></a> <span class="small mute">${esc(e.by_name || '')}, ${esc(coName(e.company_id))}, ${esc(when(e.at))}</span>${e.note ? `<p class="small">${esc(e.note)}</p>` : ''}</div></div>`; }).join('')}</section>` : ''; })()}
-    ${partnerCards()}${eg.homeCard()}
+    ${partnerCards()}${eg.homeCard()}${fl.homeCard()}
     ${S.leads.length ? `<p class="demo">${S.leads.length} new website ${S.leads.length === 1 ? 'lead' : 'leads'} waiting. <a href="#inbox">Review</a></p>` : ''}
     <div class="home"><div class="stack"><section class="card"><h2>Follow-ups due</h2>${due.map((x) => line(x, `<span class="${x.r.follow_up < today ? 'late' : ''}">${day(x.r.follow_up)}</span> ${esc(x.r.follow_up_note)}`)).join('') || '<p class="empty">Nothing due today.</p>'}</section>
       ${soon.length ? `<section class="card"><h2>Coming up</h2>${soon.map((x) => line(x, `${day(x.r.follow_up)} ${esc(x.r.follow_up_note)}`)).join('')}</section>` : ''}
@@ -281,6 +282,7 @@ const PAGES = {
       <section class="card stack"><h2>Analysts</h2><p class="mute">Developers and communications staff. They see only the engagements where a task or step is assigned to them, work their own tasks, log time, read the engagement's forms and send their materials for client review. They never see pricing, proposals, contracts, invoices or other clients.</p>
         ${analysts.map((x) => `<div class="item"><div><b>${esc(x.name)}</b><p class="small mute">${esc(x.email)}${x.active ? '' : ', removed'}</p></div>${x.active ? `<button class="btn sm" data-anrm="${x.user_id}">Remove</button>` : `<button class="btn sm" data-anadd2="${esc(x.email)}" data-name="${esc(x.name)}">Restore</button>`}</div>`).join('') || '<p class="mute">None yet.</p>'}
         <div class="row"><button class="btn sm" data-anadd>Add an analyst</button></div></section>
+      ${fl.typesCard()}
       <section class="card stack"><h2>Rate card</h2><p class="mute">From the Griffin Consulting pricing guide. Every proposal and invoice line is hours times an hourly rate; a rate outside the range needs a written reason.</p>
         <div class="table" style="border:1px solid var(--line);border-radius:8px"><table><thead><tr><th>Service</th><th>Phase</th><th class="num">Standard rate</th><th class="hide-s">Range</th><th class="hide-s">Typical hours</th></tr></thead><tbody>${S.rates.map((r) => `<tr><td>${esc(r.service)}</td><td>${esc(r.phase)}</td><td class="num">${money(r.default_rate)}/hr</td><td class="hide-s">${money(r.min_rate)} to ${money(r.max_rate)}</td><td class="hide-s small">${esc(r.typical_hours)}</td></tr>`).join('')}</tbody></table></div></section>
       <section class="card stack"><h2>Import and export</h2><p class="mute">Import a CSV file from Excel or Google Sheets. Save a full backup regularly: the free plan does not keep downloadable backups for you.</p>
@@ -299,7 +301,8 @@ const PAGES = {
   agreements: () => ag.listPage(),
   agreement: (id) => ag.agreementPage(id),
   reports: () => rp.reportsPage(),
-  documents: () => rp.documentsPage(),
+  documents: () => fl.documentsPage(() => rp.documentsPage(true)),
+  file: (id) => fl.filePage(id),
   engagement: (id) => eg.engagementPage(id),
   eform: (id) => eg.formPage(id),
   item: (id) => eg.itemPage(id),
@@ -347,7 +350,7 @@ function recordPage(kind, id) {
         <dt>Added</dt><dd>${when(r.created_at)}, ${esc(staffName(r.created_by))}</dd></dl><button class="link" data-audit style="margin-top:12px">Change history</button></details>
       <section class="card"><h2>Follow-up</h2><form class="stack" data-follow style="margin-top:10px"><div class="two"><label>Date<input type="date" name="d" value="${esc(r.follow_up)}"></label><label>Note<input name="n" value="${esc(r.follow_up_note)}"></label></div><div class="row"><button class="btn sm">Save follow-up</button>${r.follow_up ? '<button type="button" class="btn sm" data-fdone>Mark done</button>' : ''}</div></form></section>
       <details class="card" open data-keep="links"><summary>${kind === 'company' ? 'Contacts' : 'Companies'} (${links.length})</summary>${links.map(linkRow).join('') || '<p class="mute">None attached.</p>'}
-        <div class="row" style="margin-top:12px"><button class="btn sm" data-attach>Attach ${other}</button>${kind === 'company' ? '<button class="btn sm" data-newhere>New contact here</button>' : ''}</div>${past.length ? `<h3 style="margin-top:16px">Past</h3>${past.map(linkRow).join('')}` : ''}</details>${docsCard(kind, id)}${kind === 'company' ? portalCard(id) : ''}</div>
+        <div class="row" style="margin-top:12px"><button class="btn sm" data-attach>Attach ${other}</button>${kind === 'company' ? '<button class="btn sm" data-newhere>New contact here</button>' : ''}</div>${past.length ? `<h3 style="margin-top:16px">Past</h3>${past.map(linkRow).join('')}` : ''}</details>${docsCard(kind, id)}${fl.filesCard(kind, id)}${kind === 'company' ? portalCard(id) : ''}</div>
       <div class="stack"><section class="card"><div class="tabs">${['comment', 'call', 'email', 'text', 'fax', 'meeting'].map((t) => `<button data-tab="${t}" aria-pressed="${rec.tab === t}">${TYPES[t]}</button>`).join('')}</div><form data-compose class="stack">${composer(kind, r)}</form></section>
         <div class="row"><h2>History</h2><select data-hfilter aria-label="Show" style="width:auto;min-height:34px;padding:4px 8px">${options(Object.entries(TYPES).map(([k, v]) => [k, v + 's'].map((x) => x.replace('Statuss', 'Status changes').replace('Faxs', 'Faxes').replace('Links', 'Attach and detach'))), rec.filter, 'Everything')}</select><span class="right row"><button class="btn sm" data-all="1">Expand all</button><button class="btn sm" data-all="">Collapse all</button></span></div>
         <div data-timeline>${rec.id === id ? timelineHtml(rec.items.filter((a) => !rec.filter || a.type === rec.filter), false, id) : '<p class="loading">Loading…</p>'}</div></div></div>`;
@@ -764,7 +767,7 @@ function proposalPage(id) {
       ${invs.length ? `<p class="small">Invoiced so far: ${money(invs.filter((i) => !['Draft', 'Void'].includes(i.status)).reduce((a, i) => a + Number(i.total), 0))} of ${money(p.total)}</p>` : ''}</section>` : ''}
     ${invs.length || dels.length ? `<section class="card"><h2>Linked records</h2>${invs.map((i) => `<div class="item"><div><a href="#invoice-${i.id}"><b>${esc(i.number || 'Draft invoice')}</b></a> <span class="small mute">${esc(i.project || '')}</span></div>${money(i.total)} ${docPill(invStatus(i))}</div>`).join('')}
       ${dels.map((d) => `<div class="item"><div><a href="#deliverable-${d.id}"><b>${esc(d.number)} v${esc(d.version)}</b></a> ${esc(d.title)}</div>${docPill(d.status)}</div>`).join('')}</section>` : ''}
-    ${isNew ? '' : historyCard(id)}`;
+    ${isNew ? '' : fl.filesCard('proposal', id) + historyCard(id)}`;
 }
 
 // ---- invoice page
@@ -798,7 +801,7 @@ function invoicePage(id) {
       <div class="row">${['Issued', 'Partially paid'].includes(i.status) ? `<button class="btn gold" data-iact="paidfull">Mark paid in full</button><button class="btn" data-iact="pay">Record a payment</button><button class="btn" data-iact="${i.disputed ? 'resolve' : 'dispute'}">${i.disputed ? 'Resolve dispute' : 'Mark disputed / on hold'}</button><button class="btn" data-iact="writeoff">Write off</button>` : ''}
         ${i.status === 'Written off' ? '<button class="btn" data-iact="reinstate">Reinstate</button>' : ''}${i.sent_at ? '' : '<button class="btn" data-iact="sent">Mark sent</button>'}${i.status !== 'Void' && i.status !== 'Written off' ? '<button class="btn bad" data-iact="void">Void invoice</button>' : ''}</div>
       <p class="small mute">${i.sent_at ? `Sent ${esc(when(i.sent_at))}.` : 'Not marked sent yet.'} ${i.viewed_at ? `Opened by the client in the portal ${esc(when(i.viewed_at))}.` : 'Not opened in the portal yet.'}</p></section>` : ''}
-    ${isNew ? '' : historyCard(id)}`;
+    ${isNew ? '' : fl.filesCard('invoice', id) + historyCard(id)}`;
 }
 
 // ---- deliverable page
@@ -833,7 +836,7 @@ function deliverablePage(id) {
       <div class="checks">${CHECKS.map(([k, l]) => `<label>${l}<select name="chk_${k}" ${dis}>${options([['', 'Not done'], ['true', 'Done'], ['na', 'Not applicable']], d.checklist?.[k] === true ? 'true' : d.checklist?.[k] || '')}</select></label>`).join('')}</div></section>
     ${locked ? '' : `<div class="row"><button class="btn gold">${isNew ? 'Create deliverable' : 'Save changes'}</button>${isNew ? '' : '<button type="button" class="btn gold" data-dact="submit">Submit for client review</button>'}</div>`}</form>
     ${d.status === 'Submitted' ? `<section class="card stack"><h2>Client decision</h2><div class="row"><button class="btn gold" data-dact="decide">Record the client's decision</button>${d.deemed_accepted_on <= dayKey() ? '<button class="btn" data-dact="deemed">Mark deemed accepted</button>' : ''}</div><p class="small mute">Clients with portal access can record their decision themselves.</p></section>` : ''}
-    ${isNew ? '' : historyCard(id)}`;
+    ${isNew ? '' : fl.filesCard('deliverable', id) + historyCard(id)}`;
 }
 
 
@@ -962,7 +965,7 @@ function portalCard(companyId) {
     ${list.map((a) => `<div class="item"><div><b>${esc(a.email)}</b>${a.contact_id && contact(a.contact_id) ? ` <span class="small mute">${esc(fullName(contact(a.contact_id)))}</span>` : ''}<p class="small mute">${a.last_seen ? `Last visit ${esc(when(a.last_seen))}` : 'Has not signed in yet'}${a.access_until ? `. Access ends ${esc(day(a.access_until))}` : ''}</p></div>
       <select data-prole="${a.id}" aria-label="Portal role for ${esc(a.email)}" style="width:auto">${options([['full', 'Approver'], ['reviewer', 'Reviewer']], a.role || 'full')}</select><button class="btn sm" data-portaloff="${a.id}">Remove</button></div>`).join('') || '<p class="mute">Nobody yet.</p>'}
     ${(() => { const rq = S.requests.filter((r) => r.company_id === companyId).slice(0, 8); return rq.length ? `<h3 style="margin-top:12px">Access requests</h3>${rq.map(requestRow).join('')}` : ''; })()}
-    <label class="check" style="margin-top:10px"><input type="checkbox" data-testco="${companyId}"${company(companyId)?.is_test ? ' checked' : ''}>Test company: keep its records as examples, leave them out of financial reports, allow $0 invoices</label>
+    
     <div class="row" style="margin-top:12px"><button class="btn sm" data-portalon="${companyId}">Give portal access</button><a class="btn sm" href="../portal/index.html" target="_blank" rel="noopener">Open the portal</a></div></details>`;
 }
 
@@ -1199,7 +1202,7 @@ let lastPage = '';
 function render() {
   if (!me) return;
   const { page, id } = route(); const fn = (isAnalyst() && !ANALYST_PAGES.includes(page) ? null : PAGES[page]) || PAGES.home; const here = page + (id || '');
-  const current = { company: 'companies', contact: 'contacts', proposal: 'proposals', invoice: 'invoices', deliverable: 'deliverables', engagement: 'engagements', eform: 'engagements', item: 'engagements', agreement: 'agreements' }[page] || page;
+  const current = { company: 'companies', contact: 'contacts', proposal: 'proposals', invoice: 'invoices', deliverable: 'deliverables', engagement: 'engagements', eform: 'engagements', item: 'engagements', agreement: 'agreements', file: 'documents' }[page] || page;
   const keepOpen = here === lastPage ? $$('[data-act][open]').map((d) => d.dataset.act) : [];
   const closed = $$('[data-keep]:not([open])').map((d) => d.dataset.keep);
   $('#app').innerHTML = `<div class="shell"><aside class="side"><a class="brand" href="#home"><img src="./assets/emblem.jpg" alt=""><div><b>Griffin Consulting</b><span>Workspace</span></div></a>
@@ -1209,7 +1212,7 @@ function render() {
   keepOpen.forEach((a) => { const d = $(`[data-act="${CSS.escape(a)}"]`); if (d) d.open = true; });
   if (id && here === lastPage) closed.forEach((k) => { const d = $(`[data-keep="${k}"]`); if (d) d.open = false; });
   if (here !== lastPage) { window.scrollTo(0, 0); lastPage = here; docDirty = false; }
-  afterDocRender();
+  afterDocRender(); fl.afterRender();
 }
 async function open() {
   render(); const { page, id } = route();
@@ -1229,7 +1232,7 @@ async function reload() {
   render();
 }
 // pick up the other person's changes, but never while someone is typing
-const busy = () => dialogOpen || docDirty || eg.engageDirty() || $$('[data-compose] input:not([type=file]),[data-compose] textarea,[data-follow] input').some((x) => x.value !== x.defaultValue)
+const busy = () => dialogOpen || docDirty || eg.engageDirty() || fl.dirty() || $$('[data-compose] input:not([type=file]),[data-compose] textarea,[data-follow] input').some((x) => x.value !== x.defaultValue)
   || $$('input[type=file]').some((x) => x.files.length) || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
 const refresh = () => { if (me && !document.hidden && !busy()) reload().catch(() => {}); };
 
@@ -1249,6 +1252,7 @@ document.addEventListener('click', (e) => {
   if (eg.onClick(b, d, page, id)) return;
   if (ag.onClick(b, d, page, id)) return;
   if (rp.onClick(b, d)) return;
+  if (fl.onClick(b, d, page, id) || fl.onSettingsClick(b, d)) return;
   if (teamClick(b, d, page, id)) return;
   if ('themeBtn' in d) return setTheme(theme === 'dark' ? 'light' : 'dark');
   if ('signout' in d) return api.signOut();
@@ -1301,16 +1305,16 @@ document.addEventListener('submit', (e) => {
 document.addEventListener('change', (e) => {
   if (!me || e.target.closest('#dialog-root')) return;
   if (eg.onChange(e.target)) return;
-  if (ag.onChange(e.target) || rp.onChange(e.target)) return;
+  if (ag.onChange(e.target) || rp.onChange(e.target) || fl.onChange(e.target)) return;
   if (e.target.dataset.prole) { const a = S.access.find((x) => x.id === e.target.dataset.prole); return attempt(async () => { await api.rpc('crm_portal_set_role', { p_id: a.id, p_role: e.target.value }); await reload(); toast(`${a.email} is now ${e.target.value === 'full' ? 'an approver' : 'a reviewer'}.`); }); }
-  if (e.target.dataset.testco) return attempt(async () => { await api.update('crm_companies', e.target.dataset.testco, { is_test: e.target.checked }); await reload(); toast(e.target.checked ? 'Marked as a test company: left out of financial reports.' : 'No longer a test company.'); });
   if (e.target.dataset.status) { const [k, id] = e.target.dataset.status.split(':'); return changeStatus(k, id, e.target.value).then(() => dialogOpen && render()); }
   if ('hfilter' in e.target.dataset) { rec.filter = e.target.value; return render(); }
   filterEvent(e);
 });
 const filterEvent = (e) => { const box = e.target.closest('[data-filters]'); if (!box) return; const k = box.dataset.filters; filt[k][e.target.name] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; $('[data-rows]').innerHTML = rows(k); };
 document.addEventListener('input', (e) => {
-  if (me && rp.onInput(e.target)) return;
+  if (me && (rp.onInput(e.target) || fl.onInput(e.target))) return;
+  if (e.target.closest('[data-fileform]')) return;
   if (e.target.id !== 'find') return filterEvent(e);
   const q = e.target.value.trim().toLowerCase(), hits = $('.hits');
   const found = q.length < 2 ? [] : allRecords().filter((x) => hay(x.kind, x.r).includes(q) || (digits(q).length > 3 && PHONES.some((p) => digits(x.r[p]).includes(digits(q))))).slice(0, 8);
@@ -1321,11 +1325,12 @@ window.addEventListener('hashchange', () => { if (me) open(); });
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60000);
 
-eg.initEngage({ get S() { return S; }, me: () => me, esc, when, day, dayKey, options, toast, attempt, dialog, confirmBox, reload: () => reload(), go, render: () => render(), api, staffName, coName, tidy, printSheet, newChange: (e) => ag.newChange(e) });
+eg.initEngage({ filesCard: (k, i) => fl.filesCard(k, i), get S() { return S; }, me: () => me, esc, when, day, dayKey, options, toast, attempt, dialog, confirmBox, reload: () => reload(), go, render: () => render(), api, staffName, coName, tidy, printSheet, newChange: (e) => ag.newChange(e) });
 const agx = { get S() { return S; }, me: () => me, esc, when, day, dayKey, options, toast, attempt, dialog, confirmBox, reload: () => reload(), go, render: () => render(), api, tidy, printSheet,
   company, contact, proposal, coName, contactsAt, historyCard, partnerCount: staffCount, notifyNow, save, overdue, invStatus, formTitle: eg.formTitle,
+  filesCard: (k, i) => fl.filesCard(k, i), fullName, pver, staffName,
   printAny: (k, id) => (k === 'agreement' ? ag.printAgreement(id) : k === 'form' ? eg.printFormById(id) : printDoc(k, id)) };
-ag.initAgreements(agx); rp.initReports(agx);
+ag.initAgreements(agx); rp.initReports(agx); fl.initFiles(agx);
 
 // ---------------------------------------------------------------- sign in
 let uid = null;
