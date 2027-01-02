@@ -103,11 +103,11 @@ function docs() {
     out.push({ kind: 'form', id: `${e.id}.${f.code}`, number: `${e.number} ${f.code}`, co: e.company_id, title: X.formTitle(f.code), status: f.locked ? `Approved v${f.version}` : `Draft v${f.version}`, at: f.updated_at, href: `#eform-${e.id}.${f.code}` }); });
   return out.sort((a, b) => ((a.at || '') < (b.at || '') ? 1 : -1));
 }
-export function documentsPage() {
+export function documentsPage(embedded) {
   const all = docs(), q = state.dq.toLowerCase();
   const list = all.filter((d) => (!state.dkind || d.kind === state.dkind) && (!state.dstatus || d.status.startsWith(state.dstatus)) && (!q || `${d.number} ${d.title} ${X.coName(d.co)}`.toLowerCase().includes(q)));
   const statuses = [...new Set(all.filter((d) => !state.dkind || d.kind === state.dkind).map((d) => d.status.replace(/ v\d+$/, '')))].sort();
-  return `<div class="head"><h1>Documents</h1></div><p class="mute" style="margin-bottom:12px">Every proposal, invoice, deliverable, contract, change order and engagement form, in any state: draft, sent, signed or approved. Open one, or print it or save it as a PDF.</p>
+  return `${embedded ? '' : '<div class="head"><h1>Documents</h1></div>'}<p class="mute" style="margin-bottom:12px">Every proposal, invoice, deliverable, contract, change order and engagement form, in any state: draft, sent, signed or approved. Open one, or print it or save it as a PDF.</p>
     <div class="filters" data-dfilter2><input type="search" name="dq" value="${X.esc(state.dq)}" placeholder="Search number, title or client" aria-label="Search documents">
       <select name="dkind" aria-label="Type">${X.options(DKINDS, state.dkind, 'All types')}</select><select name="dstatus" aria-label="Status">${X.options(statuses, state.dstatus, 'Any status')}</select></div>
     <div class="card table">${list.length ? `<table><thead><tr><th>Type</th><th>Number</th><th>Client</th><th class="hide-s">Title</th><th>Status</th><th class="hide-s">Updated</th><th></th></tr></thead><tbody>${list.slice(0, 500).map((d) => `<tr><td class="small">${X.esc(DKINDS.find((k) => k[0] === d.kind)[1].replace(/s$| and change orders$/, ''))}</td>

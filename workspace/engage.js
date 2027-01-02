@@ -94,7 +94,7 @@ export function engagementsPage() {
 
 // ---------------------------------------------------------------- engagement page
 const ANALYST_TABS = ['dash', 'check', 'tasks', 'forms'];
-const TABS = [['dash', 'Dashboard'], ['impl', 'Implementation'], ['eval', 'Evaluation'], ['check', 'Checklist'], ['gantt', 'Schedule'], ['tasks', 'Tasks'], ['forms', 'Forms'], ['hist', 'History']];
+const TABS = [['dash', 'Dashboard'], ['impl', 'Implementation'], ['eval', 'Evaluation'], ['check', 'Checklist'], ['gantt', 'Schedule'], ['tasks', 'Tasks'], ['forms', 'Forms'], ['files', 'Files'], ['hist', 'History']];
 export function engagementPage(id) {
   const e = eng(id); if (!e) return '<p class="empty">That engagement was not found.</p>';
   if (ui.editing !== id) { ui.editing = id; ui.dirty = false; }
@@ -107,7 +107,7 @@ export function engagementPage(id) {
     ${partner() ? `<p class="small row" style="gap:8px;margin:-4px 0 10px">Contract and change orders: ${cos.map((a) => `<a href="#agreement-${a.id}">${X.esc(a.number)}</a> <span class="pill${a.status === 'Signed' ? ' ok' : a.status === 'Declined' ? ' bad' : ''}">${X.esc(a.status)}</span>`).join(' ') || '<span class="mute">none yet</span>'} <button class="btn sm" data-conew="${id}">New change order</button></p>` : ''}
     <div class="steps">${PHASE_NAMES.map((n, i) => `<span class="${i < e.phase || e.status === 'Closed' ? 'done' : i === e.phase ? 'now' : ''}">${i}. ${n}</span>`).join('')}</div>
     <div class="tabs" role="tablist">${TABS.filter(([k]) => partner() || ANALYST_TABS.includes(k)).map(([k, l]) => `<button data-etab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
-    ${{ dash: dashTab, impl: implTab, eval: evalTab, check: checkTab, gantt: ganttTab, tasks: tasksTab, forms: formsTab, hist: histTab }[tab](e)}`;
+    ${{ dash: dashTab, impl: implTab, eval: evalTab, check: checkTab, gantt: ganttTab, tasks: tasksTab, forms: formsTab, files: (x) => X.filesCard('engagement', x.id), hist: histTab }[tab](e)}`;
 }
 
 function tiles(e, x) {
