@@ -1,10 +1,10 @@
 // Griffin Consulting Workspace
-import { api } from './api.js?v=6';
+import { api } from './api.js?v=7';
 import { money, pver, CHECKS, DESIGN_TYPE, PROV_TYPES, qtyText, rateText, termText, proposalHtml, invoiceHtml, deliverableHtml, printSheet } from './print.js?v=4';
 import * as eg from './engage.js?v=4';
 import * as ag from './agreements.js?v=2';
 import * as rp from './reports.js?v=2';
-import * as fl from './files.js?v=1';
+import * as fl from './files.js?v=2';
 
 // ---------------------------------------------------------------- lists used across the app
 const STATUSES = ['New', 'Attempted', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiating', 'Customer', 'Nurture', 'Lost', 'Past Customer'];
@@ -46,7 +46,7 @@ const attempt = async (fn, btn) => {
 };
 
 // ---------------------------------------------------------------- state
-const EMPTY = () => ({ agreements: [], signers: [], overrides: [], reviews: [], requests: [], engagements: [], steps: [], forms: [], items: [], time: [], snapshots: [], events: [], access: [], staff: [], companies: [], contacts: [], links: [], outbox: [], leads: [], mailboxes: [], recent: [], rates: [], proposals: [], plines: [], deliverables: [], invoices: [], ilines: [], payments: [], files: [], flinks: [], doctypes: [], fsends: [] });
+const EMPTY = () => ({ agreements: [], signers: [], overrides: [], reviews: [], requests: [], engagements: [], steps: [], forms: [], items: [], time: [], snapshots: [], events: [], access: [], staff: [], companies: [], contacts: [], links: [], outbox: [], leads: [], mailboxes: [], recent: [], rates: [], proposals: [], plines: [], deliverables: [], invoices: [], ilines: [], payments: [], files: [], flinks: [], doctypes: [], fsends: [], fapprovals: [] });
 let S = EMPTY();
 let me = null;                 // my crm_staff row
 const filt = { company: {}, contact: {}, pipe: 'company' };
@@ -219,12 +219,12 @@ const nav = () => {
 };
 const go = (h) => { if (location.hash === '#' + h) render(); else location.hash = h; };
 const isAnalyst = () => me?.role === 'analyst';
-const ANALYST_PAGES = ['home', 'engagements', 'engagement', 'eform', 'item', 'settings'];
+const ANALYST_PAGES = ['home', 'engagements', 'engagement', 'eform', 'item', 'settings', 'file'];
 const route = () => { const h = location.hash.slice(1) || 'home'; const m = /^(company|contact|proposal|invoice|deliverable|engagement|eform|item|agreement|file)-(.+)$/.exec(h); return m ? { page: m[1], id: m[2] } : { page: h }; };
 
 const PAGES = {
   home() {
-    if (isAnalyst()) return eg.analystHome();
+    if (isAnalyst()) return eg.analystHome() + fl.homeCard();
     const recs = allRecords(), today = dayKey();
     const due = recs.filter((x) => x.r.follow_up && x.r.follow_up <= today).sort((a, b) => (a.r.follow_up < b.r.follow_up ? -1 : 1));
     const soon = recs.filter((x) => x.r.follow_up > today).sort((a, b) => (a.r.follow_up < b.r.follow_up ? -1 : 1)).slice(0, 6);
