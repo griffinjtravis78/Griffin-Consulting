@@ -26,7 +26,13 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 const size = (n) => (n == null ? '' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const expired = (f) => f.status === 'Active' && f.expires_on && f.expires_on < today();
 const expiring = (f) => f.status === 'Active' && f.expires_on && f.expires_on >= today() && f.expires_on <= inDays(30);
-const canDecide = (f) => f.status === 'In review' && (X.partnerCount() < 2 || f.indexed_by !== X.me().user_id);
+const approvalsOf = (id) => (S().fapprovals || []).filter((a) => a.file_id === id);
+const roundOf = (id) => { const list = approvalsOf(id); const r = Math.max(0, ...list.map((a) => a.round)); return list.filter((a) => a.round === r); };
+const myPending = (f) => f.status === 'In review' && approvalsOf(f.id).some((a) => a.status === 'Pending' && a.approver === X.me()?.user_id);
+const canDecide = myPending;
+const isPartner = () => X.me()?.role !== 'analyst';
+const staffList = () => S().staff.filter((s) => s.active);
+const APPR = { Pending: '', Approved: ' ok', Returned: ' bad', Cancelled: '' };
 const pill = (f) => {
   if (expired(f)) return '<span class="pill bad">Expired</span>';
   const s = f.status, cls = s === 'Active' ? ' ok' : s === 'In review' ? ' wait' : s === 'Needs indexing' ? ' bad' : '';
@@ -62,11 +68,11 @@ export function navCount() {
   return files().filter((f) => f.status === 'Needs indexing' || canDecide(f)).length;
 }
 export function homeCard() {
-  const need = files().filter((f) => f.status === 'Needs indexing'), rev = files().filter(canDecide), soon = files().filter((f) => expired(f) || expiring(f));
+  const need = isPartner() ? files().filter((f) => f.status === 'Needs indexing') : [], rev = files().filter(canDecide), soon = isPartner() ? files().filter((f) => expired(f) || expiring(f)) : [];
   if (!need.length && !rev.length && !soon.length) return '';
   return `<section class="card" style="margin-bottom:16px"><h2>Documents</h2>
     ${need.length ? `<div class="item"><div><button class="link" data-fgo="Needs indexing"><b>${need.length} ${need.length === 1 ? 'file needs' : 'files need'} indexing</b></button><span class="small mute"> Uploaded but not yet identified, so not in the workflow.</span></div></div>` : ''}
-    ${rev.length ? `<div class="item"><div><button class="link" data-fgo="In review"><b>${rev.length} ${rev.length === 1 ? 'file is' : 'files are'} waiting for your review</b></button></div></div>` : ''}
+    ${rev.map((f) => { const a = approvalsOf(f.id).find((x) => x.status === 'Pending' && x.approver === X.me().user_id); return `<div class="item"><div><a href="#file-${f.id}"><b>Approve: ${X.esc(f.title)}</b></a> <span class="small ${a.due_on && a.due_on < today() ? 'late' : 'mute'}">asked by ${X.esc(X.staffName(a.requested_by))}${a.due_on ? `, due ${X.esc(X.day(a.due_on))}` : ''}</span></div><span class="pill wait">Your approval</span></div>`; }).join('')}
     ${soon.sort((a, b) => (a.expires_on < b.expires_on ? -1 : 1)).slice(0, 6).map((f) => `<div class="item"><div><a href="#file-${f.id}"><b>${X.esc(f.title)}</b></a> <span class="small ${expired(f) ? 'late' : 'mute'}">${expired(f) ? 'Expired' : 'Expires'} ${X.esc(X.day(f.expires_on))}</span></div>${pill(f)}</div>`).join('')}</section>`;
 }
 
@@ -77,7 +83,7 @@ export function documentsPage(generated) {
   const all = files(), q = ui.q.toLowerCase();
   const count = (fn) => all.filter(fn).length;
   const chips = [['open', 'Open work', (f) => ['Needs indexing', 'In review'].includes(f.status) || expired(f) || expiring(f)], ['Needs indexing', 'Needs indexing', (f) => f.status === 'Needs indexing'],
-    ['In review', 'In review', (f) => f.status === 'In review'], ['Active', 'Active', (f) => f.status === 'Active'], ['expiring', 'Expired or expiring in 30 days', (f) => expired(f) || expiring(f)],
+    ['mine', 'Waiting for my approval', canDecide], ['In review', 'In review', (f) => f.status === 'In review'], ['Active', 'Active', (f) => f.status === 'Active'], ['expiring', 'Expired or expiring in 30 days', (f) => expired(f) || expiring(f)],
     ['Excluded', 'Kept out of workflow', (f) => f.status === 'Excluded'], ['old', 'Archived and replaced', (f) => ['Archived', 'Superseded'].includes(f.status)], ['all', 'All', () => true]];
   const test = chips.find(([k]) => k === ui.status)?.[2] || (() => true);
   const hay = (f) => [f.number, f.title, f.file_name, f.reference_no, f.counterparty, f.description, ...(f.tags || []), typeOf(f.doc_type)?.name, ...linksOf(f.id).map((l) => { const k = kindOf(l); return recordName(k, l[`${k}_id`]); })].join(' ').toLowerCase();
@@ -111,7 +117,7 @@ export function filePage(id) {
   if (!f) return '<p class="empty">That file was not found. It may have been deleted.</p>';
   const d = ui.draft[id] || { links: linkData(id) }; ui.draft[id] = d;
   const t = typeOf(d.doc_type ?? f.doc_type), v = (k) => (d[k] !== undefined ? d[k] : f[k]);
-  const locked = ['Superseded', 'Archived'].includes(f.status);
+  const locked = ['Superseded', 'Archived'].includes(f.status) || !isPartner();
   const dis = locked ? ' disabled' : '';
   const dup = f.sha256 && files().filter((x) => x.id !== f.id && x.sha256 === f.sha256);
   const older = files().filter((x) => x.id !== f.id && ['Active', 'In review', 'Excluded'].includes(x.status) && (!v('doc_type') || x.doc_type === v('doc_type')));
@@ -120,11 +126,15 @@ export function filePage(id) {
   const decision = d.decision || (f.status === 'Excluded' ? 'exclude' : 'workflow');
   const kindSel = (l, n) => `<select data-flkind="${n}" aria-label="Link ${n + 1}: kind of record"${dis}>${X.options(KINDS, l.kind)}</select>`;
   const recSel = (l, n) => `<select data-flrec="${n}" aria-label="Link ${n + 1}: record" required${dis}>${X.options(records(l.kind), l.id, 'Choose…')}</select>`;
-  const banner = f.status === 'In review' ? (canDecide(f)
-    ? `<section class="card stack" style="margin-bottom:16px;border-color:var(--gold)"><h2>Review this file</h2><p>${X.esc(X.staffName(f.indexed_by))} indexed it as <b>${X.esc(typeOf(f.doc_type)?.name)}</b>. Check the file against the details, then approve it or return it.</p>
-        <div class="row"><button class="btn gold" data-fdecide="approve">Approve</button><button class="btn" data-fdecide="return">Return with a note</button></div></section>`
-    : `<p class="demo">Waiting for another partner to review it. Indexed by ${X.esc(X.staffName(f.indexed_by))}, ${X.esc(X.when(f.indexed_at))}.</p>`) : '';
-  return `<div class="head"><div><p class="small mute"><a href="#documents">Documents</a></p><h1>${X.esc(f.title || f.file_name)}</h1><p class="small mute">${X.esc(f.number)} · version ${f.version}</p></div><span class="right row">${pill(f)}</span></div>
+  const round = roundOf(f.id), earlier = approvalsOf(f.id).filter((a) => !round.includes(a));
+  const mine = round.find((a) => a.status === 'Pending' && a.approver === X.me()?.user_id);
+  const apRow = (a) => `<div class="item"><div><b>${X.esc(X.staffName(a.approver))}</b> <span class="small mute">${a.due_on ? `due ${X.esc(X.day(a.due_on))}` : 'no due date'}${a.decided_at ? `, ${X.esc(X.when(a.decided_at))}` : ''}</span>${a.comment ? `<p class="small">${X.esc(a.comment)}</p>` : ''}</div><span class="pill${APPR[a.status]}${a.status === 'Pending' && a.due_on && a.due_on < today() ? ' bad' : ''}">${a.status === 'Pending' && a.due_on && a.due_on < today() ? 'Overdue' : X.esc(a.status)}</span></div>`;
+  const banner = (round.length || (isPartner() && f.status === 'Active')) ? `<section class="card stack" style="margin-bottom:16px${mine ? ';border-color:var(--gold)' : ''}"><h2>Approval</h2>
+      ${round.length ? `<p class="small mute">Requested by ${X.esc(X.staffName(round[0].requested_by))}, ${X.esc(X.when(round[0].requested_at))}. Internal only: every approver below must approve.${round[0].note ? '' : ''}</p>${round[0].note ? `<p><b>Instructions:</b> ${X.esc(round[0].note)}</p>` : ''}${round.map(apRow).join('')}` : '<p class="mute">No approval requested. Ask one or more staff members to approve this file.</p>'}
+      ${mine ? '<div class="row"><button class="btn gold" data-fdecide="approve">Approve</button><button class="btn" data-fdecide="return">Return with a comment</button></div>' : ''}
+      ${isPartner() ? `<div class="row">${f.status === 'Active' ? '<button class="btn sm" data-fappr>Request approval</button>' : ''}${f.status === 'In review' ? '<button class="btn sm" data-fappr>Change approvers</button><button class="btn sm" data-fapprx>Withdraw the request</button>' : ''}</div>` : ''}
+      ${earlier.length ? `<details><summary class="small">Earlier requests (${earlier.length})</summary>${earlier.map(apRow).join('')}</details>` : ''}</section>` : '';
+  return `<div class="head"><div><p class="small mute">${isPartner() ? '<a href="#documents">Documents</a>' : '<a href="#home">My work</a>'}</p><h1>${X.esc(f.title || f.file_name)}</h1><p class="small mute">${X.esc(f.number)} · version ${f.version}</p></div><span class="right row">${pill(f)}</span></div>
     ${f.review_note && f.status === 'Needs indexing' ? `<p class="demo">Returned by ${X.esc(X.staffName(f.reviewed_by))}: ${X.esc(f.review_note)}</p>` : ''}
     ${f.status === 'Excluded' ? `<p class="demo">Kept out of the workflow: ${X.esc(f.excluded_reason)}</p>` : ''}
     ${newer.length ? `<p class="demo">Replaced by ${newer.map((n) => `<a href="#file-${n.id}">${X.esc(n.number)} (version ${n.version})</a>`).join(', ')}.</p>` : ''}
@@ -134,15 +144,15 @@ export function filePage(id) {
       <section class="card stack"><h2>File</h2><div class="fprev" data-fprev="${f.id}"><p class="loading">Loading preview…</p></div>
         <dl><dt>File name</dt><dd>${X.esc(f.file_name)}</dd><dt>Size</dt><dd>${size(f.size_bytes)}</dd><dt>Uploaded</dt><dd>${X.esc(X.when(f.created_at))}, ${X.esc(X.staffName(f.created_by))}</dd>
           ${f.indexed_at ? `<dt>Indexed</dt><dd>${X.esc(X.when(f.indexed_at))}, ${X.esc(X.staffName(f.indexed_by))}</dd>` : ''}${f.reviewed_at ? `<dt>Reviewed</dt><dd>${X.esc(X.when(f.reviewed_at))}, ${X.esc(X.staffName(f.reviewed_by))}</dd>` : ''}</dl>
-        <div class="row"><button class="btn sm" data-fopen="${f.id}">Open or download</button>${f.status === 'Active' && f.confidentiality !== 'Restricted' ? `<button class="btn sm" data-fsend="${f.id}">Email as a secure link</button>` : ''}
-          ${['Active', 'In review'].includes(f.status) ? `<button class="btn sm" data-docversion="${f.id}">Upload a new version</button>` : ''}</div>
-        <div class="row">${['Active', 'Excluded', 'Superseded'].includes(f.status) ? '<button class="btn sm" data-fstat="archive">Archive</button>' : ''}${f.status === 'Archived' ? '<button class="btn sm" data-fstat="restore">Restore</button>' : ''}
+        <div class="row"><button class="btn sm" data-fopen="${f.id}">Open or download</button>${isPartner() && f.status === 'Active' && f.confidentiality !== 'Restricted' ? `<button class="btn sm" data-fsend="${f.id}">Email as a secure link</button>` : ''}
+          ${isPartner() && ['Active', 'In review'].includes(f.status) ? `<button class="btn sm" data-docversion="${f.id}">Upload a new version</button>` : ''}</div>
+        ${isPartner() ? '' : '<!--'}<div class="row">${['Active', 'Excluded', 'Superseded'].includes(f.status) ? '<button class="btn sm" data-fstat="archive">Archive</button>' : ''}${f.status === 'Archived' ? '<button class="btn sm" data-fstat="restore">Restore</button>' : ''}
           ${['Active', 'Excluded'].includes(f.status) ? '<button class="btn sm" data-fstat="reopen">Reopen indexing</button>' : ''}${['Needs indexing', 'Excluded'].includes(f.status) && !sends.length ? '<button class="btn sm bad" data-fdelete>Delete file</button>' : ''}
-          <button class="link" data-audit>Change history</button></div></section>
+          <button class="link" data-audit>Change history</button></div>${isPartner() ? '' : '-->'}</section>
       ${sends.length ? `<section class="card"><h2>Sent</h2>${sends.map((s) => `<div class="item"><div><b>${X.esc(s.to_email)}</b><p class="small mute">${X.esc(X.when(s.created_at))}, ${X.esc(X.staffName(s.sent_by))}. Link worked until ${X.esc(X.when(s.links_expire_at))}.</p></div></div>`).join('')}</section>` : ''}
     </div>
     <form class="card stack" data-fileform="${f.id}" novalidate>
-      <h2>Index this file</h2><p class="small mute">Say what the file is and what it belongs to. Fields marked with * are needed to file it into the workflow.</p>
+      <h2>${isPartner() ? 'Index this file' : 'About this file'}</h2>${isPartner() ? '<p class="small mute">Say what the file is and what it belongs to. Fields marked with * are needed to file it into the workflow.</p>' : ''}
       <label>Document type *<select name="doc_type" data-ftype${dis}>${typeOptions(v('doc_type'), 'Choose what this is…')}</select></label>
       ${t ? `<p class="small mute">${t.needs_review ? 'Binding document: after indexing, another partner reviews it before it is Active. ' : ''}${t.tracks_expiry ? 'An expiration date is required; Home warns 30 days before. ' : ''}${X.esc(t.hint || '')}</p>` : ''}
       <label>Title *<input name="title" value="${X.esc(v('title') ?? '')}" maxlength="200" placeholder="City of Joplin RFP 2027-RFP-06, Supervisory Training"${dis}></label>
@@ -163,12 +173,52 @@ export function filePage(id) {
       <fieldset class="fset"><legend>Linked to *</legend><p class="small mute">The file shows on each record's page, and on the company and contact timelines.</p>
         <div class="stack" data-flinks>${d.links.map((l, n) => `<div class="flink">${kindSel(l, n)}${recSel(l, n)}<input list="froles" data-flrole="${n}" value="${X.esc(l.role || '')}" placeholder="Role" aria-label="Link ${n + 1}: role"${dis}>${locked ? '' : `<button type="button" class="btn sm" data-flrm="${n}" aria-label="Remove link ${n + 1}">Remove</button>`}</div>`).join('') || '<p class="mute small">No links yet.</p>'}</div>
         ${locked ? '' : '<button type="button" class="btn sm" data-fladd>Add a link</button>'}<datalist id="froles">${ROLES.map((r) => `<option value="${X.esc(r)}">`).join('')}</datalist></fieldset>
-      ${locked ? '<p class="mute">Restore the file to change it.</p>' : `<fieldset class="fset"><legend>Workflow</legend>
+      ${locked ? (isPartner() ? '<p class="mute">Restore the file to change it.</p>' : '') : `<fieldset class="fset"><legend>Workflow</legend>
         <label class="check"><input type="radio" name="decision" value="workflow"${decision === 'workflow' ? ' checked' : ''}>File it into the workflow${t?.needs_review ? ' (goes to another partner for review)' : ''}</label>
         <label class="check"><input type="radio" name="decision" value="exclude"${decision === 'exclude' ? ' checked' : ''}>Keep it out of the workflow, for reference only</label>
         <label${decision === 'exclude' ? '' : ' hidden'} data-fwhy>Reason it stays out<input name="excluded_reason" value="${X.esc(v('excluded_reason') ?? '')}" placeholder="Duplicate, personal, not related to our work…"></label></fieldset>
+      ${decision === 'workflow' && f.status !== 'In review' ? approverFields(d, t, f) : ''}
       <div class="row"><button class="btn gold" data-docsave="finish">${f.status === 'Active' ? 'Save changes' : 'Finish indexing'}</button><button class="btn" data-docsave="save">Save draft</button></div>`}
     </form></div>`;
+}
+
+function approverFields(d, t, f) {
+  const me = X.me().user_id, solo = X.partnerCount() < 2, chosen = new Set(d.approvers || []);
+  const people = staffList().filter((s) => solo || s.user_id !== me);
+  return `<fieldset class="fset"><legend>Approval (internal only)</legend>
+    <p class="small mute">${t?.needs_review ? `${X.esc(t.name)} always needs approval. If you name no one, the other partners approve.` : 'Optional. Name anyone on staff who must approve it before it is Active.'} Every person you name must approve; one return sends it back with their comment.</p>
+    <div class="two">${people.map((s) => `<label class="check"><input type="checkbox" name="approvers" value="${s.user_id}"${chosen.has(s.user_id) ? ' checked' : ''}>${X.esc(s.name)}${s.role === 'analyst' ? ' (analyst)' : ''}</label>`).join('')}</div>
+    <div class="two"><label>Approve by<input type="date" name="approval_due" min="${today()}" value="${X.esc(d.approval_due || '')}"></label>
+      <label class="check" style="align-self:end"><input type="checkbox" name="approval_email"${d.approval_email === false ? '' : ' checked'}>Email the approvers from my Gmail</label></div>
+    <label>Instructions for the approvers<textarea name="approval_note" rows="2" maxlength="2000" placeholder="Check the dates and limits against the RFP">${X.esc(d.approval_note || '')}</textarea></label></fieldset>`;
+}
+async function notifyApprovers(f, ids, due, note) {
+  const to = staffList().filter((s) => ids.includes(s.user_id) && s.user_id !== X.me().user_id);
+  if (!to.length) return 0;
+  const link = `${location.origin}${location.pathname}#file-${f.id}`;
+  try {
+    for (const s of to) await X.api.insert('crm_outbox', { to_email: s.email, subject: `Approval requested: ${f.title || f.file_name}`,
+      body: `${X.me().name} asked you to approve ${f.title || f.file_name} (${f.number}) in the Griffin Consulting Workspace.${due ? `\n\nPlease decide by ${X.day(due)}.` : ''}${note ? `\n\nInstructions: ${note}` : ''}\n\nOpen it here: ${link}` });
+    return to.length;
+  } catch (e) { X.toast(`Approvers were assigned but not emailed: ${e.message} They will see it on their Home page.`, true); return 0; }
+}
+const roundIds = (id) => roundOf(id).filter((a) => a.status === 'Pending').map((a) => a.approver);
+function requestDialog(f) {
+  const me = X.me().user_id, solo = X.partnerCount() < 2, cur = new Set(f.status === 'In review' ? roundIds(f.id) : []);
+  const people = staffList().filter((s) => solo || s.user_id !== me);
+  X.dialog({ title: f.status === 'In review' ? 'Change approvers' : 'Request approval', action: f.status === 'In review' ? 'Save approvers' : 'Send for approval',
+    body: `<p class="small mute">Internal only. ${X.esc(f.title)} goes to In review until every person you name approves. ${f.status === 'In review' ? 'Changing approvers starts a new request; approvals already given are kept in the history.' : ''}</p>
+      <fieldset class="fset"><legend>Approvers</legend><div class="two">${people.map((s) => `<label class="check"><input type="checkbox" name="approvers" value="${s.user_id}"${cur.has(s.user_id) ? ' checked' : ''}>${X.esc(s.name)}${s.role === 'analyst' ? ' (analyst)' : ''}</label>`).join('')}</div></fieldset>
+      <label>Approve by<input type="date" name="due" min="${today()}"></label><label>Instructions<textarea name="note" rows="3" maxlength="2000"></textarea></label>
+      <label class="check"><input type="checkbox" name="email" checked>Email the approvers from my Gmail</label>`,
+    async onSave(form) {
+      const ids = [...form.querySelectorAll('[name=approvers]:checked')].map((x) => x.value);
+      if (!ids.length) throw new Error('Choose at least one approver.');
+      const due = form.elements.due.value || null, note = X.tidy(form.elements.note.value);
+      await X.api.rpc('crm_file_request_approval', { p_id: f.id, p_approvers: ids, p_due: due, p_note: note });
+      const n = form.elements.email.checked ? await notifyApprovers(f, ids, due, note) : 0;
+      await X.reload(); X.toast(`Sent for approval${n ? `; ${n} ${n === 1 ? 'email' : 'emails'} queued` : ''}.`);
+    } });
 }
 
 // the form's values into the draft, so re-rendering (adding a link, changing type) keeps what was typed
@@ -178,6 +228,9 @@ function readForm(form) {
     .forEach((k) => { if (el[k]) d[k] = el[k].value; });
   if (el.tags) d.tags = el.tags.value.split(',').map((x) => x.trim()).filter(Boolean);
   if (el.decision) d.decision = [...form.querySelectorAll('[name=decision]')].find((r) => r.checked)?.value;
+  if (form.querySelector('[name=approvers]')) d.approvers = [...form.querySelectorAll('[name=approvers]:checked')].map((x) => x.value);
+  if (el.approval_due) d.approval_due = el.approval_due.value; if (el.approval_note) d.approval_note = el.approval_note.value;
+  if (el.approval_email) d.approval_email = el.approval_email.checked;
   d.links = d.links.map((l, n) => ({ kind: form.querySelector(`[data-flkind="${n}"]`)?.value || l.kind, id: form.querySelector(`[data-flrec="${n}"]`)?.value || '', role: form.querySelector(`[data-flrole="${n}"]`)?.value || '' }));
   return d;
 }
@@ -188,13 +241,16 @@ async function saveIndex(form, mode) {
   const links = d.links.filter((l) => l.kind && l.id);
   if (decision !== 'save' && d.links.some((l) => !l.id)) throw new Error('Choose a record for each link, or remove the empty one.');
   const data = { ...fileData(f), ...d };
-  delete data.links; delete data.decision;
+  const ask = decision === 'workflow' ? (d.approvers || []) : [], email = d.approval_email !== false;
+  data.approvers = ask; data.approval_due = d.approval_due || null; data.approval_note = X.tidy(d.approval_note);
+  ['links', 'decision', 'approval_email'].forEach((k) => delete data[k]);
   if (data.doc_type === '') data.doc_type = null;
   if (decision === 'workflow' && !data.doc_type) throw new Error('Choose what kind of document this is.');
   delete data._confTouched;
   const status = await X.api.rpc('crm_file_index', { p_id: id, p_data: data, p_links: links, p_decision: decision });
   delete ui.draft[id]; await X.reload();
-  X.toast(decision === 'save' ? 'Draft saved. The file stays in Needs indexing until you finish.' : decision === 'exclude' ? 'Kept out of the workflow, for reference.' : status === 'In review' ? 'Indexed. Another partner reviews it next.' : 'Indexed and Active.');
+  if (status === 'In review' && email) await notifyApprovers(fileById(id) || f, ask.length ? ask : roundIds(id), data.approval_due, data.approval_note);
+  X.toast(decision === 'save' ? 'Draft saved. The file stays in Needs indexing until you finish.' : decision === 'exclude' ? 'Kept out of the workflow, for reference.' : status === 'In review' ? 'Indexed and sent for approval.' : 'Indexed and Active.');
 }
 
 // ---------------------------------------------------------------- upload
@@ -336,11 +392,13 @@ export function onClick(b, d, page, id) {
   if (d.docsave) { X.attempt(() => saveIndex(form, d.docsave), b); return true; }
   if (d.fdecide) {
     const f = fileById(id);
-    if (d.fdecide === 'approve') X.attempt(async () => { await X.api.rpc('crm_file_decide', { p_id: id, p_approve: true, p_note: null }); await X.reload(); X.toast('Approved. The file is Active.'); }, b);
-    else X.dialog({ title: 'Return for changes', action: 'Return', body: `<label>What needs to change<textarea name="note" rows="3" required></textarea></label><p class="small mute">${X.esc(f.title)} goes back to Needs indexing with your note.</p>`,
+    if (d.fdecide === 'approve') X.attempt(async () => { const r = await X.api.rpc('crm_file_decide', { p_id: id, p_approve: true, p_note: null }); await X.reload(); X.toast(r === 'Active' ? 'Approved. Everyone has approved, so the file is Active.' : 'Approved. Waiting for the other approvers.'); }, b);
+    else X.dialog({ title: 'Return with a comment', action: 'Return', body: `<label>What needs to change<textarea name="note" rows="3" required></textarea></label><p class="small mute">${X.esc(f.title)} goes back to Needs indexing with your comment, and any other approvals still waiting are cancelled.</p>`,
       async onSave(fm) { await X.api.rpc('crm_file_decide', { p_id: id, p_approve: false, p_note: fm.elements.note.value.trim() }); await X.reload(); X.toast('Returned to indexing.'); } });
     return true;
   }
+  if ('fappr' in d) { requestDialog(fileById(id)); return true; }
+  if ('fapprx' in d) { X.confirmBox('Withdraw the request', 'Cancel the approvals still waiting? The file goes back to Active if it was approved before or does not need approval; otherwise back to Needs indexing.', 'Withdraw', async () => { const s2 = await X.api.rpc('crm_file_cancel_approval', { p_id: id }); await X.reload(); X.toast(`Request withdrawn. The file is ${s2 === 'Active' ? 'Active' : 'back in Needs indexing'}.`); }); return true; }
   if (d.fstat) { X.attempt(async () => { const s = await X.api.rpc('crm_file_status', { p_id: id, p_action: d.fstat }); delete ui.draft[id]; await X.reload(); X.toast(`The file is now ${(STATUS_LABEL[s] || s).toLowerCase()}.`); }, b); return true; }
   if ('fdelete' in d) {
     const f = fileById(id);
